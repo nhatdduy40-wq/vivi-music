@@ -32,6 +32,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -67,6 +68,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -86,6 +88,9 @@ import androidx.compose.ui.util.fastForEach
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.navigation.NavController
 import coil3.compose.AsyncImage
+import coil3.request.CachePolicy
+import coil3.request.ImageRequest
+import coil3.request.crossfade
 import com.music.innertube.YouTube
 import com.music.innertube.models.AlbumItem
 import com.music.innertube.models.ArtistItem
@@ -96,6 +101,7 @@ import com.music.vivi.LocalDatabase
 import com.music.vivi.LocalListenTogetherManager
 import com.music.vivi.LocalPlayerAwareWindowInsets
 import com.music.vivi.LocalPlayerConnection
+import com.music.vivi.LocalNavHazeState
 import com.music.vivi.R
 import com.music.vivi.constants.AppBarHeight
 import com.music.vivi.constants.HideExplicitKey
@@ -114,9 +120,12 @@ import com.music.vivi.ui.component.IconButton
 import com.music.vivi.ui.component.LinkSegment
 import com.music.vivi.ui.component.LocalMenuState
 import com.music.vivi.ui.component.NavigationTitle
+import com.music.vivi.ui.component.ProgressiveBlurScrim
 import com.music.vivi.ui.component.SongListItem
 import com.music.vivi.ui.component.YouTubeGridItem
 import com.music.vivi.ui.component.YouTubeListItem
+import com.music.vivi.ui.component.pressBounce
+import com.music.vivi.ui.theme.InterFontFamily
 import com.music.vivi.ui.component.shimmer.ButtonPlaceholder
 import com.music.vivi.ui.component.shimmer.ListItemPlaceHolder
 import com.music.vivi.ui.component.shimmer.ShimmerHost
@@ -144,6 +153,14 @@ import com.music.vivi.artistvideo.AppleMusicArtistBackgroundProvider
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+
+private fun artistContentType(item: Any): String = when (item) {
+    is SongItem -> "song"
+    is AlbumItem -> "album"
+    is ArtistItem -> "artist"
+    is PlaylistItem -> "playlist"
+    else -> "other"
+}
 
 @OptIn(ExperimentalFoundationApi::class, ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -184,6 +201,9 @@ fun ArtistScreen(
     val headerOffset = with(density) {
         -(systemBarsTopPadding + AppBarHeight).roundToPx()
     }
+    val artistHeaderHeight = with(density) {
+        (LocalResources.current.displayMetrics.heightPixels * 0.44f).toDp()
+    }
 
     val transparentAppBar by remember {
         derivedStateOf {
@@ -207,7 +227,7 @@ fun ArtistScreen(
             contentPadding = LocalPlayerAwareWindowInsets.current.asPaddingValues(),
         ) {
             if (artistPage == null && !showLocal) {
-                item(key = "shimmer") {
+                item(key = "shimmer", contentType = "artist_shimmer") {
                     ShimmerHost (
                         modifier = Modifier
                             .offset {
@@ -219,7 +239,7 @@ fun ArtistScreen(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .height(with(density) {
-                                    (LocalResources.current.displayMetrics.heightPixels * 0.40f).toDp()
+                                    artistHeaderHeight
                                 }),
                         ) {
                             Spacer(
@@ -293,9 +313,20 @@ fun ArtistScreen(
                     }
                 }
             } else {
-                item(key = "header") {
+                item(key = "header", contentType = "artist_header") {
                     val thumbnail = artistPage?.artist?.thumbnail ?: libraryArtist?.artist?.thumbnailUrl
                     val artistName = artistPage?.artist?.title ?: libraryArtist?.artist?.name
+                    val artistImageRequest = remember(context, thumbnail) {
+                        thumbnail?.let {
+                            ImageRequest.Builder(context)
+                                .data(it.resize(960, 960))
+                                .memoryCachePolicy(CachePolicy.ENABLED)
+                                .diskCachePolicy(CachePolicy.ENABLED)
+                                .crossfade(200)
+                                .size(960, 960)
+                                .build()
+                        }
+                    }
 
                     var backgroundVideoUrl by remember { mutableStateOf<String?>(null) }
                     LaunchedEffect(artistName, showArtistBackgroundVideo) {
@@ -309,14 +340,16 @@ fun ArtistScreen(
                     Box {
                         // Artist Image with offset
                         if (thumbnail != null || backgroundVideoUrl != null) {
-                            val screenHeight = LocalResources.current.displayMetrics.heightPixels
-                            val headerHeight = with(density) { (screenHeight * 0.40f).toDp() }
+                            val headerHeight = artistHeaderHeight
                             Box(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .height(headerHeight)
                                     .offset {
                                         IntOffset(x = 0, y = headerOffset)
+                                    }
+                                    .graphicsLayer {
+                                        translationY = lazyListState.firstVisibleItemScrollOffset * 0.25f
                                     }
                             ) {
                                 Box(
@@ -328,7 +361,7 @@ fun ArtistScreen(
                                 ) {
                                     if (thumbnail != null) {
                                         AsyncImage(
-                                            model = thumbnail.resize(1200, 1200),
+                                            model = artistImageRequest,
                                             contentDescription = null,
                                             modifier = Modifier.fillMaxSize(),
                                             contentScale = androidx.compose.ui.layout.ContentScale.Crop
@@ -341,6 +374,18 @@ fun ArtistScreen(
                                             onClick = null
                                         )
                                     }
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxSize()
+                                            .background(
+                                                Brush.verticalGradient(
+                                                    0f to Color.Transparent,
+                                                    0.52f to Color.Black.copy(alpha = 0.14f),
+                                                    0.78f to Color.Black.copy(alpha = 0.62f),
+                                                    1f to Color.Black,
+                                                )
+                                            )
+                                    )
                                 }
                             }
                         }
@@ -354,8 +399,7 @@ fun ArtistScreen(
                                     top = if (thumbnail != null || backgroundVideoUrl != null) {
                                         // Push content down to sit at the bottom edge of the video header
                                         // headerHeight (40% screen height) minus overlap for text/controls
-                                        val screenHeight = LocalResources.current.displayMetrics.heightPixels
-                                        with(density) { (screenHeight * 0.40f - 160f).toDp() }
+                                        (artistHeaderHeight - 160.dp).coerceAtLeast(16.dp)
                                     } else {
                                         16.dp
                                     }
@@ -373,7 +417,10 @@ fun ArtistScreen(
                                     // Artist Name
                                     Text(
                                         text = artistName ?: "Unknown",
-                                        style = MaterialTheme.typography.headlineLarge,
+                                        style = MaterialTheme.typography.headlineLarge.copy(
+                                            fontFamily = InterFontFamily,
+                                            letterSpacing = (-0.5).sp,
+                                        ),
                                         fontWeight = FontWeight.Bold,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis,
@@ -382,6 +429,9 @@ fun ArtistScreen(
                                     )
                                 }
 
+                                val subscribeInteractionSource = remember { MutableInteractionSource() }
+                                val radioInteractionSource = remember { MutableInteractionSource() }
+                                val shuffleInteractionSource = remember { MutableInteractionSource() }
                                 FlowRow(
                                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                                     verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -509,7 +559,9 @@ fun ArtistScreen(
                                         modifier = Modifier
                                             .weight(1f)
                                             .height(52.dp)
+                                            .pressBounce(subscribeInteractionSource)
                                             .semantics { role = Role.Button },
+                                        interactionSource = subscribeInteractionSource,
                                         shapes = ButtonGroupDefaults.connectedLeadingButtonShapes()
                                     ) {
                                         Icon(
@@ -552,7 +604,9 @@ fun ArtistScreen(
                                                 modifier = Modifier
                                                     .weight(1f)
                                                     .height(52.dp)
+                                                    .pressBounce(radioInteractionSource)
                                                     .semantics { role = Role.Button },
+                                                interactionSource = radioInteractionSource,
                                                 shapes = ButtonGroupDefaults.connectedMiddleButtonShapes()
                                             ) {
                                                 Icon(
@@ -580,7 +634,9 @@ fun ArtistScreen(
                                                 modifier = Modifier
                                                     .weight(1f)
                                                     .height(52.dp)
+                                                    .pressBounce(shuffleInteractionSource)
                                                     .semantics { role = Role.Button },
+                                                interactionSource = shuffleInteractionSource,
                                                 shapes = if (artistPage?.artist?.radioEndpoint != null) {
                                                     ButtonGroupDefaults.connectedTrailingButtonShapes()
                                                 } else {
@@ -616,7 +672,9 @@ fun ArtistScreen(
                                             modifier = Modifier
                                                 .weight(1f)
                                                 .height(52.dp)
+                                                .pressBounce(shuffleInteractionSource)
                                                 .semantics { role = Role.Button },
+                                            interactionSource = shuffleInteractionSource,
                                             shapes = ButtonGroupDefaults.connectedTrailingButtonShapes()
                                         ) {
                                             Icon(
@@ -641,7 +699,7 @@ fun ArtistScreen(
 
                 if (showLocal) {
                     if (librarySongs.isNotEmpty()) {
-                        item(key = "local_songs_title") {
+                        item(key = "local_songs_title", contentType = "section_title") {
                             NavigationTitle(
                                 title = stringResource(R.string.songs),
                                 modifier = Modifier.animateItem(),
@@ -658,7 +716,8 @@ fun ArtistScreen(
                         }
                         itemsIndexed(
                             items = filteredLibrarySongs,
-                            key = { index, item -> "local_song_${item.id}_$index" }
+                            key = { _, item -> "local_song_${item.id}" },
+                            contentType = { _, _ -> "local_song" },
                         ) { index, song ->
                             SongListItem(
                                 song = song,
@@ -717,7 +776,7 @@ fun ArtistScreen(
                     }
 
                     if (libraryAlbums.isNotEmpty()) {
-                        item(key = "local_albums_title") {
+                        item(key = "local_albums_title", contentType = "section_title") {
                             NavigationTitle(
                                 title = stringResource(R.string.albums),
                                 modifier = Modifier.animateItem(),
@@ -727,7 +786,7 @@ fun ArtistScreen(
                             )
                         }
 
-                        item(key = "local_albums_list") {
+                        item(key = "local_albums_list", contentType = "album_row") {
                             val filteredLibraryAlbums = if (hideExplicit) {
                                 libraryAlbums.filter { !it.album.explicit }
                             } else {
@@ -738,7 +797,8 @@ fun ArtistScreen(
                             ) {
                                 items(
                                     items = filteredLibraryAlbums,
-                                    key = { "local_album_${it.id}_${filteredLibraryAlbums.indexOf(it)}" }
+                                    key = { "local_album_${it.id}" },
+                                    contentType = { "local_album" },
                                 ) { album ->
                                     AlbumGridItem(
                                         album = album,
@@ -770,7 +830,7 @@ fun ArtistScreen(
                 } else {
                     artistPage?.sections?.fastForEach { section ->
                         if (section.items.isNotEmpty()) {
-                            item(key = "section_${section.title}") {
+                            item(key = "section_${section.title}", contentType = "section_title") {
                                 NavigationTitle(
                                     title = section.title,
                                     modifier = Modifier.animateItem(),
@@ -785,16 +845,18 @@ fun ArtistScreen(
                             }
                         }
 
-                        if ((section.items.firstOrNull() as? SongItem)?.album != null) {
+                        val sectionItems = section.items.distinctBy { it.id }
+                        if ((sectionItems.firstOrNull() as? SongItem)?.album != null) {
                             itemsIndexed(
-                                items = section.items.distinctBy { it.id },
+                                items = sectionItems,
                                 key = { _, it -> "youtube_song_${it.id}" },
+                                contentType = { _, _ -> "youtube_song" },
                             ) { index, song ->
                                 YouTubeListItem(
                                     item = song as SongItem,
                                     isActive = mediaMetadata?.id == song.id,
                                     isPlaying = isPlaying,
-                                    shape = listItemShape(index, section.items.distinctBy { it.id }.size),
+                                    shape = listItemShape(index, sectionItems.size),
                                     trailingContent = {
                                         IconButton(
                                             onClick = {
@@ -842,13 +904,14 @@ fun ArtistScreen(
                                 )
                             }
                         } else {
-                            item(key = "section_list_${section.title}") {
+                            item(key = "section_list_${section.title}", contentType = "media_row") {
                                 LazyRow(
                                     contentPadding = WindowInsets.systemBars.only(WindowInsetsSides.Horizontal).asPaddingValues(),
                                 ) {
                                     items(
-                                        items = section.items.distinctBy { it.id },
-                                        key = { "youtube_album_${it.id}" },
+                                        items = sectionItems,
+                                        key = { "${artistContentType(it)}_${it.id}" },
+                                        contentType = { artistContentType(it) },
                                     ) { item ->
                                         YouTubeGridItem(
                                             item = item,
@@ -921,6 +984,14 @@ fun ArtistScreen(
                 }
             }
         }
+
+        ProgressiveBlurScrim(
+            hazeState = LocalNavHazeState.current,
+            tint = Color.Black,
+            modifier = Modifier.align(Alignment.TopCenter),
+            reverseGradient = true,
+            height = AppBarHeight + 48.dp,
+        )
 
         val isScrollingUp = lazyListState.isScrollingUp()
         val showLocalFab = librarySongs.isNotEmpty() && libraryArtist?.artist?.isLocal != true

@@ -30,9 +30,9 @@ fun Modifier.thinSmokedGlass(
 ): Modifier {
     val blurStyle = remember(tint) {
         HazeBlurStyle {
-            blurRadius(22.dp)
-            backgroundColor(tint.copy(alpha = 0.22f))
-            colorEffects(listOf(HazeColorEffect.tint(tint.copy(alpha = 0.24f))))
+            blurRadius(20.dp)
+            backgroundColor(tint.copy(alpha = 0.68f))
+            colorEffects(listOf(HazeColorEffect.tint(tint.copy(alpha = 0.2f))))
         }
     }
 
@@ -41,9 +41,9 @@ fun Modifier.thinSmokedGlass(
             if (hazeState != null) {
                 Modifier.hazeBlur(input = HazeInput.Sources(hazeState), style = blurStyle)
             } else {
-                Modifier.background(tint.copy(alpha = 0.82f), shape)
+                Modifier.background(tint.copy(alpha = 0.9f), shape)
             }
         )
-        .background(tint.copy(alpha = 0.14f), shape)
-        .border(1.dp, outline.copy(alpha = 0.28f), shape)
+        .background(tint.copy(alpha = 0.2f), shape)
+        .border(0.75.dp, outline.copy(alpha = 0.5f), shape)
 }

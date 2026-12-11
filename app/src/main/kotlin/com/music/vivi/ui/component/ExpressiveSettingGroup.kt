@@ -9,6 +9,7 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -54,7 +55,9 @@ fun ExpressiveSettingGroup(
     title: String? = null,
     items: List<Material3SettingsItem>,
     modifier: Modifier = Modifier,
-    itemMinHeight: Dp? = null
+    itemMinHeight: Dp? = null,
+    itemSurfaceColor: Color? = null,
+    bounceOnPress: Boolean = false,
 ) {
     Column(
         modifier = modifier.fillMaxWidth(),
@@ -72,6 +75,7 @@ fun ExpressiveSettingGroup(
             val shape = listItemShape(index, items.size)
             val bringIntoViewRequester = remember { BringIntoViewRequester() }
             val isSearchHighlighted = item.searchKey != null && item.searchKey == pendingSettingHighlightRes
+            val interactionSource = remember { MutableInteractionSource() }
             var pulseOn by remember { mutableStateOf(false) }
             LaunchedEffect(isSearchHighlighted) {
                 if (isSearchHighlighted) {
@@ -100,9 +104,9 @@ fun ExpressiveSettingGroup(
                     targetValue = if (pulseOn) {
                         MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f)
                     } else if (androidx.compose.foundation.isSystemInDarkTheme()) {
-                        MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f)
+                        itemSurfaceColor ?: MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f)
                     } else {
-                        MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f)
+                        itemSurfaceColor ?: MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f)
                     },
                     animationSpec = tween(durationMillis = 200),
                     label = "settingSearchHighlight"
@@ -111,9 +115,11 @@ fun ExpressiveSettingGroup(
                 ListItem(
                     modifier = Modifier
                         .clickable(
+                            interactionSource = interactionSource,
                             enabled = item.enabled && item.onClick != null,
                             onClick = { item.onClick?.invoke() }
-                        ),
+                        )
+                        .then(if (bounceOnPress) Modifier.pressBounce(interactionSource) else Modifier),
                     leadingContent = item.leadingContent
                         ?: item.icon?.let { icon ->
                             {

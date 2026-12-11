@@ -48,6 +48,7 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -109,6 +110,7 @@ import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.zIndex
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.util.fastAny
 import androidx.compose.ui.window.Dialog
@@ -816,7 +818,11 @@ class MainActivity : ComponentActivity() {
                 val isLandscape = configuration.containerDpSize.width > configuration.containerDpSize.height
 
                 val showRail = isLandscape && !inSearchScreen
-                val navHazeState = rememberHazeState()
+                val navHazeState = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                    rememberHazeState()
+                } else {
+                    null
+                }
                 val barsHazeState = if (frostedNavBar && !isLandscape) navHazeState else null
 
                 val navPadding = if (shouldShowNavigationBar && !showRail) {
@@ -866,13 +872,6 @@ class MainActivity : ComponentActivity() {
                         .only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top)
                         .add(WindowInsets(top = AppBarHeight, bottom = bottom))
                 }
-                appBarScrollBehavior(
-                    canScroll = {
-                        !inSearchScreen &&
-                            (playerBottomSheetState.isCollapsed || playerBottomSheetState.isDismissed)
-                    }
-                )
-
                 val topAppBarScrollBehavior = appBarScrollBehavior(
                     canScroll = {
                         !inSearchScreen &&
@@ -1047,7 +1046,8 @@ class MainActivity : ComponentActivity() {
                             AnimatedVisibility(
                                 visible = shouldShowTopBar,
                                 enter = fadeIn(animationSpec = tween(durationMillis = 300)),
-                                exit = fadeOut(animationSpec = tween(durationMillis = 200))
+                                exit = fadeOut(animationSpec = tween(durationMillis = 200)),
+                                modifier = Modifier.zIndex(1f),
                             ) {
                                 Row {
                                     TopAppBar(
@@ -1132,6 +1132,7 @@ class MainActivity : ComponentActivity() {
                                             }
                                         },
                                         scrollBehavior = topAppBarScrollBehavior,
+                                        windowInsets = WindowInsets.statusBars,
                                         colors = run {
                                             val baseTopColor = if (pureBlack) Color.Black else MaterialTheme.colorScheme.surface
                                             val topBarColor = if (barsHazeState != null) Color.Transparent else baseTopColor
@@ -1450,7 +1451,7 @@ class MainActivity : ComponentActivity() {
                                         else
                                             slideOutHorizontally { it / 8 } + fadeOut(tween(200))
                                     },
-                                    modifier = Modifier.nestedScroll(topAppBarScrollBehavior.nestedScrollConnection)
+                                    modifier = Modifier
                                 ) {
                                     navigationBuilder(
                                         navController = navController,

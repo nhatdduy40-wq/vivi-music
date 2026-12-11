@@ -104,8 +104,10 @@ import androidx.media3.common.Player
 import androidx.palette.graphics.Palette
 import coil3.compose.AsyncImage
 import coil3.imageLoader
+import coil3.request.CachePolicy
 import coil3.request.ImageRequest
 import coil3.request.allowHardware
+import coil3.request.crossfade
 import coil3.toBitmap
 import com.music.vivi.LocalDatabase
 import com.music.vivi.LocalListenTogetherManager
@@ -480,6 +482,16 @@ private fun NewMiniPlayerPlayButton(
     outlineColor: Color,
     listenTogetherManager: ListenTogetherManager?
 ) {
+    val context = LocalContext.current
+    val thumbnailRequest = remember(context, mediaMetadata?.thumbnailUrl) {
+        ImageRequest.Builder(context)
+            .data(mediaMetadata?.thumbnailUrl?.resize(200, 200))
+            .memoryCachePolicy(CachePolicy.ENABLED)
+            .diskCachePolicy(CachePolicy.ENABLED)
+            .crossfade(200)
+            .size(200, 200)
+            .build()
+    }
     val isPlaying by playerConnection.isPlaying.collectAsState()
     val castIsPlaying by castHandler?.castIsPlaying?.collectAsState() ?: remember { mutableStateOf(false) }
     val effectiveIsPlaying = if (isCasting) castIsPlaying else isPlaying
@@ -550,7 +562,7 @@ private fun NewMiniPlayerPlayButton(
         ) {
             mediaMetadata?.let { metadata ->
                 AsyncImage(
-                    model = metadata.thumbnailUrl?.resize(544, 544),
+                    model = thumbnailRequest,
                     contentDescription = null,
                     contentScale = ContentScale.Crop,
                     onSuccess = {
@@ -896,6 +908,16 @@ private fun LegacyMiniMediaInfo(
     pureBlack: Boolean,
     modifier: Modifier = Modifier,
 ) {
+    val context = LocalContext.current
+    val thumbnailRequest = remember(context, mediaMetadata.thumbnailUrl) {
+        ImageRequest.Builder(context)
+            .data(mediaMetadata.thumbnailUrl?.resize(200, 200))
+            .memoryCachePolicy(CachePolicy.ENABLED)
+            .diskCachePolicy(CachePolicy.ENABLED)
+            .crossfade(200)
+            .size(200, 200)
+            .build()
+    }
     val error by LocalPlayerConnection.current?.error?.collectAsState() ?: remember { mutableStateOf(null) }
     val cropAlbumArt by rememberPreference(CropAlbumArtKey, false)
     
@@ -920,7 +942,7 @@ private fun LegacyMiniMediaInfo(
             }
 
             AsyncImage(
-                model = mediaMetadata.thumbnailUrl?.resize(544, 544),
+                model = thumbnailRequest,
                 contentDescription = null,
                 contentScale = if (cropAlbumArt) ContentScale.Crop else ContentScale.Fit,
                 onSuccess = {
@@ -1044,6 +1066,8 @@ internal fun MiniPlayerColorExtractor(
                 withContext(Dispatchers.IO) {
                     val request = ImageRequest.Builder(context)
                         .data(currentMetadata.thumbnailUrl)
+                        .memoryCachePolicy(CachePolicy.ENABLED)
+                        .diskCachePolicy(CachePolicy.ENABLED)
                         .size(100, 100)
                         .allowHardware(false)
                         .build()

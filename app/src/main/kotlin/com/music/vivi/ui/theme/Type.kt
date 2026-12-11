@@ -62,7 +62,7 @@ val PoppinsFontFamily = FontFamily(
 
 // Define M3 Expressive Typography (15 baseline + 15 emphasized tokens) based on Material Design guidelines
 // https://m3.material.io/styles/typography/type-scale-tokens
-fun getTypography(brandFont: FontFamily, plainFont: FontFamily = FontFamily.Default): Typography {
+fun getTypography(brandFont: FontFamily, plainFont: FontFamily = brandFont): Typography {
     val displayLarge = TextStyle(
         fontFamily = brandFont,
         fontWeight = FontWeight.Normal,

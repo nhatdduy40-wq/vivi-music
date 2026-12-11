@@ -537,13 +537,19 @@ fun ExpressiveSongRow(
                     .size(40.dp)
                     .clip(MaterialShapes.Cookie4Sided.toShape())
             ) {
-                AsyncImage(
-                    model = ImageRequest.Builder(LocalContext.current)
+                val context = LocalContext.current
+                val thumbnailRequest = remember(context, song.song.thumbnailUrl) {
+                    ImageRequest.Builder(context)
                         .data(song.song.thumbnailUrl?.resize(120, 120))
                         .memoryCachePolicy(coil3.request.CachePolicy.ENABLED)
                         .diskCachePolicy(coil3.request.CachePolicy.ENABLED)
                         .networkCachePolicy(coil3.request.CachePolicy.ENABLED)
-                        .build(),
+                        .crossfade(200)
+                        .size(120, 120)
+                        .build()
+                }
+                AsyncImage(
+                    model = thumbnailRequest,
                     contentDescription = null,
                     contentScale = ContentScale.Crop,
                     modifier = Modifier.fillMaxSize()
@@ -732,6 +738,8 @@ fun ArtistListItem(
                 .memoryCachePolicy(coil3.request.CachePolicy.ENABLED)
                 .diskCachePolicy(coil3.request.CachePolicy.ENABLED)
                 .networkCachePolicy(coil3.request.CachePolicy.ENABLED)
+                .crossfade(200)
+                .size(targetWidth, 544)
                 .build(),
             contentDescription = null,
             modifier = Modifier
@@ -1559,13 +1567,19 @@ fun ItemThumbnail(
             val targetWidth = remember(thumbnailRatio) {
                 if (thumbnailRatio > 1f) (544 * thumbnailRatio).toInt() else 544
             }
-            AsyncImage(
-                model = ImageRequest.Builder(LocalContext.current)
+            val context = LocalContext.current
+            val thumbnailRequest = remember(context, thumbnailUrl, targetWidth) {
+                ImageRequest.Builder(context)
                     .data(thumbnailUrl?.resize(targetWidth, 544))
                     .memoryCachePolicy(coil3.request.CachePolicy.ENABLED)
                     .diskCachePolicy(coil3.request.CachePolicy.ENABLED)
                     .networkCachePolicy(coil3.request.CachePolicy.ENABLED)
-                    .build(),
+                    .crossfade(200)
+                    .size(targetWidth, 544)
+                    .build()
+            }
+            AsyncImage(
+                model = thumbnailRequest,
                 contentDescription = null,
                 contentScale = if (thumbnailRatio > 1f || cropAlbumArt) ContentScale.Crop else ContentScale.Fit,
                 modifier = Modifier

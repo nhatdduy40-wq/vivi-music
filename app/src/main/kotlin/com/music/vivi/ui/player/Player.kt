@@ -183,7 +183,6 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.toArgb
-import coil3.size.Size as CoilSize
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
@@ -328,6 +327,7 @@ import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
 import coil3.request.crossfade
+import coil3.request.CachePolicy
 import com.music.vivi.Motionartwork.apple.AppleMusicMotionartworkProvider
 import com.music.vivi.Motionartwork.Motionartwork
 import com.music.vivi.Motionartwork.tidal.TidalMotionartworkProvider
@@ -1422,7 +1422,9 @@ fun BottomSheetPlayer(
                                             AsyncImage(
                                                 model = ImageRequest.Builder(context)
                                                     .data(thumbnailUrl)
-                                                    .size(CoilSize.ORIGINAL)
+                                                    .memoryCachePolicy(CachePolicy.ENABLED)
+                                                    .diskCachePolicy(CachePolicy.ENABLED)
+                                                    .size(1440, 1440)
                                                     .crossfade(600)
                                                     .build(),
                                                 contentDescription = null,
@@ -3048,7 +3050,9 @@ fun BottomSheetPlayer(
                                         AsyncImage(
                                             model = ImageRequest.Builder(context)
                                                 .data(currentModel)
-                                                .size(CoilSize.ORIGINAL)
+                                                .memoryCachePolicy(CachePolicy.ENABLED)
+                                                .diskCachePolicy(CachePolicy.ENABLED)
+                                                .size(1440, 1440)
                                                 .crossfade(true)
                                                 .build(),
                                             onError = {
@@ -3870,7 +3874,9 @@ fun BottomSheetPlayer(
                                     AsyncImage(
                                         model = ImageRequest.Builder(context)
                                             .data(currentModel)
-                                            .size(CoilSize.ORIGINAL)
+                                            .memoryCachePolicy(CachePolicy.ENABLED)
+                                            .diskCachePolicy(CachePolicy.ENABLED)
+                                            .size(1440, 1440)
                                             .crossfade(true)
                                             .build(),
                                         onError = {

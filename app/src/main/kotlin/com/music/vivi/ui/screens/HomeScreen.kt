@@ -17,7 +17,6 @@ import androidx.compose.animation.AnimatedVisibility
 import com.music.vivi.github.news.ui.HomeAnnouncementBottomSheet
 import com.music.vivi.github.news.ui.HomeAnnouncementCard
 import com.music.vivi.ui.screens.wrapped.WrappedConstants
-import com.music.vivi.ui.theme.OutfitFontFamily
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -34,14 +33,12 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.only
-import androidx.compose.foundation.layout.add
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.systemBars
-import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
@@ -102,8 +99,6 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.Font
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.material3.ButtonDefaults
@@ -127,6 +122,7 @@ import com.music.innertube.utils.completed
 import com.music.innertube.utils.parseCookieString
 import com.music.innertube.YouTube
 import com.music.vivi.constants.FloatingNavBarKey
+import com.music.vivi.constants.AppBarHeight
 import com.music.vivi.constants.GridItemSize
 import com.music.vivi.constants.GridItemsSizeKey
 import com.music.vivi.constants.GridThumbnailHeight
@@ -160,6 +156,7 @@ import com.music.vivi.ui.component.LocalBottomSheetPageState
 import com.music.vivi.ui.component.LocalMenuState
 import com.music.vivi.ui.component.NavigationTitle
 import com.music.vivi.ui.component.ProgressiveBlurScrim
+import com.music.vivi.ui.theme.InterFontFamily
 import com.music.vivi.ui.component.RandomizeGridItem
 import com.music.vivi.ui.component.shimmer.GridItemPlaceHolder
 import com.music.vivi.ui.component.shimmer.ShimmerHost
@@ -206,6 +203,16 @@ sealed class HomeSection(val id: String, val baseWeight: Int) {
     data object MoodAndGenres : HomeSection("mood_and_genres", 5)
 }
 
+private fun homeItemContentType(item: YTItem): String = when (item) {
+    is SongItem -> "song"
+    is AlbumItem -> "album"
+    is ArtistItem -> "artist"
+    is PlaylistItem -> "playlist"
+    else -> "item"
+}
+
+private fun homeItemKey(item: YTItem): String = "${homeItemContentType(item)}_${item.id}"
+
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 @Composable
 fun DailyDiscoverCard(
@@ -251,11 +258,18 @@ fun DailyDiscoverCard(
                 mutableStateOf(dailyDiscover.recommendation.thumbnail?.resize(1200, 1200))
             }
             
-            AsyncImage(
-                model = ImageRequest.Builder(LocalContext.current)
+            val context = LocalContext.current
+            val thumbnailRequest = remember(context, currentThumbnailUrl, maxWidth, maxHeight) {
+                ImageRequest.Builder(context)
                     .data(currentThumbnailUrl)
-                    .crossfade(true)
-                    .build(),
+                    .memoryCachePolicy(CachePolicy.ENABLED)
+                    .diskCachePolicy(CachePolicy.ENABLED)
+                    .crossfade(200)
+                    .size(maxWidth.roundToPx().coerceAtLeast(1), maxHeight.roundToPx().coerceAtLeast(1))
+                    .build()
+            }
+            AsyncImage(
+                model = thumbnailRequest,
                 onError = {
                     val url = currentThumbnailUrl
                     if (url != null && url.contains("maxresdefault.jpg")) {
@@ -417,8 +431,6 @@ fun HomeScreen(
 
     val lazylistState = rememberLazyListState()
     val scrollInsets = LocalPlayerAwareWindowInsets.current
-        .only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)
-        .add(WindowInsets.statusBars.only(WindowInsetsSides.Top))
     val gridItemSize by rememberEnumPreference(GridItemsSizeKey, GridItemSize.BIG)
     val currentGridHeight = if (gridItemSize == GridItemSize.BIG) GridThumbnailHeight else SmallGridThumbnailHeight
     val backStackEntry by navController.currentBackStackEntryAsState()
@@ -817,7 +829,7 @@ fun HomeScreen(
                     IntOffset(0, (animatedFraction * maxOffsetPx).toInt())
                 }
             ) {
-                item {
+                item(key = "home_chips", contentType = "home_chips") {
                     ChipsRow(
                         chips = homePage?.chips
                             ?.filter { !it.title.equals("Podcasts", ignoreCase = true) }
@@ -831,7 +843,7 @@ fun HomeScreen(
                 }
 
                 if (isLoading && homePage?.chips.isNullOrEmpty()) {
-                    item(key = "chips_shimmer") {
+                    item(key = "chips_shimmer", contentType = "shimmer") {
                         ShimmerHost {
                             LazyRow(
                                 contentPadding = WindowInsets.systemBars
@@ -840,7 +852,11 @@ fun HomeScreen(
                                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
                             ) {
-                                items(5) {
+                                items(
+                                    count = 5,
+                                    key = { it },
+                                    contentType = { "chip_placeholder" },
+                                ) {
                                     TextPlaceholder(
                                         height = 30.dp,
                                         shape = RoundedCornerShape(16.dp),
@@ -853,7 +869,7 @@ fun HomeScreen(
                 }
 
                 if (selectedChip == null) {
-                    item(key = "announcement_card") {
+                    item(key = "announcement_card", contentType = "announcement") {
                         AnimatedVisibility(
                             visible = announcement != null,
                             enter = fadeIn() + expandVertically(),
@@ -872,7 +888,7 @@ fun HomeScreen(
                         }
                     }
 
-                    item(key = "wrapped_card") {
+                    item(key = "wrapped_card", contentType = "wrapped_card") {
                         AnimatedVisibility(
                             visible = shouldShowWrappedCard,
                             enter = fadeIn(tween(350)) + expandVertically(tween(350)),
@@ -897,7 +913,7 @@ fun HomeScreen(
                                     text = "${WrappedConstants.YEAR} WRAPPED",
                                     fontSize = 22.sp,
                                     fontWeight = FontWeight.Bold,
-                                    fontFamily = OutfitFontFamily,
+                                    fontFamily = InterFontFamily,
                                     textAlign = TextAlign.Center,
                                     maxLines = 1,
                                     modifier = Modifier.weight(1f)
@@ -929,14 +945,14 @@ fun HomeScreen(
                     when (section) {
                         HomeSection.SpeedDial -> {
                             speedDialItems.takeIf { it.isNotEmpty() }?.let { items ->
-                                item(key = "speed_dial_title") {
+                                item(key = "speed_dial_title", contentType = "section_title") {
                                     NavigationTitle(
                                         title = stringResource(R.string.speed_dial),
                                         modifier = Modifier.animateItem()
                                     )
                                 }
 
-                                item(key = "speed_dial_list") {
+                                item(key = "speed_dial_list", contentType = "speed_dial") {
                                     val targetItemSize = 160.dp
                                     val availableWidth = maxWidth - 32.dp
                                     val columns = (availableWidth / targetItemSize).toInt().coerceAtLeast(3)
@@ -1124,7 +1140,7 @@ fun HomeScreen(
                         }
                         HomeSection.QuickPicks -> {
                             quickPicks?.takeIf { it.isNotEmpty() }?.let { quickPicks ->
-                                item(key = "quick_picks_title") {
+                                item(key = "quick_picks_title", contentType = "section_title") {
                                     val quickPicksTitle = stringResource(R.string.quick_picks)
                                     NavigationTitle(
                                         title = quickPicksTitle,
@@ -1140,7 +1156,7 @@ fun HomeScreen(
                                     )
                                 }
 
-                                item(key = "quick_picks_list") {
+                                item(key = "quick_picks_list", contentType = "song_grid") {
                                     LazyHorizontalGrid(
                                         state = quickPicksLazyGridState,
                                         rows = GridCells.Fixed(4),
@@ -1154,7 +1170,8 @@ fun HomeScreen(
                                     ) {
                                         itemsIndexed(
                                             items = quickPicks.distinctBy { it.id },
-                                            key = { _, it -> it.id }
+                                            key = { _, it -> it.id },
+                                            contentType = { _, _ -> "song" },
                                         ) { index, originalSong ->
                                             // fetch song from database to keep updated
                                             val song by database.song(originalSong.id)
@@ -1221,7 +1238,7 @@ fun HomeScreen(
                                 val mixSongs = mixSection.items.filterIsInstance<SongItem>()
                                 if (mixSongs.isEmpty()) return@let
 
-                                item(key = "covers_and_remixes_title") {
+                                item(key = "covers_and_remixes_title", contentType = "section_title") {
                                     val mixTitle = mixSection.title
                                     NavigationTitle(
                                         title = mixTitle,
@@ -1237,7 +1254,7 @@ fun HomeScreen(
                                     )
                                 }
 
-                                item(key = "covers_and_remixes_list") {
+                                item(key = "covers_and_remixes_list", contentType = "song_grid") {
                                     LazyHorizontalGrid(
                                         state = rememberLazyGridState(),
                                         rows = GridCells.Fixed(4),
@@ -1249,7 +1266,8 @@ fun HomeScreen(
                                     ) {
                                         itemsIndexed(
                                             items = mixSongs.distinctBy { it.id },
-                                            key = { _, it -> it.id }
+                                            key = { _, it -> it.id },
+                                            contentType = { _, _ -> "song" },
                                         ) { index, song ->
                                             YouTubeListItem(
                                                 item = song,
@@ -1306,14 +1324,14 @@ fun HomeScreen(
                         }
                         HomeSection.FromTheCommunity -> {
                             communityPlaylists?.takeIf { it.isNotEmpty() }?.let { playlists ->
-                                item(key = "community_playlists_title") {
+                                item(key = "community_playlists_title", contentType = "section_title") {
                                     NavigationTitle(
                                         title = stringResource(R.string.from_the_community),
                                         modifier = Modifier.animateItem()
                                     )
                                 }
 
-                                item(key = "community_playlists_content") {
+                                item(key = "community_playlists_content", contentType = "horizontal_cards") {
                                     LazyRow(
                                         contentPadding = WindowInsets.systemBars
                                             .only(WindowInsetsSides.Horizontal)
@@ -1323,6 +1341,7 @@ fun HomeScreen(
                                         items(
                                             items = playlists.distinctBy { it.id },
                                             key = { it.id },
+                                            contentType = { homeItemContentType(it) },
                                         ) { item ->
                                             ytGridItem(item)
                                         }
@@ -1333,7 +1352,7 @@ fun HomeScreen(
                         HomeSection.DailyDiscover -> {
                             dailyDiscover?.takeIf { it.isNotEmpty() }?.let { discoverList ->
                                 //added a tittle new update
-                                item(key = "daily_discover_title") {
+                                item(key = "daily_discover_title", contentType = "section_title") {
                                     val title = stringResource(R.string.your_daily_discover)
                                     NavigationTitle(
                                         title = title,
@@ -1353,7 +1372,7 @@ fun HomeScreen(
                                         }
                                     )
                                 }
-                                item(key = "daily_discover_content") {
+                                item(key = "daily_discover_content", contentType = "daily_discover") {
                                     Box(
                                         modifier = Modifier
                                             .fillMaxWidth()
@@ -1395,14 +1414,14 @@ fun HomeScreen(
                         }
                         HomeSection.KeepListening -> {
                             keepListening?.takeIf { it.isNotEmpty() }?.let { keepListening ->
-                                item(key = "keep_listening_title") {
+                                item(key = "keep_listening_title", contentType = "section_title") {
                                     NavigationTitle(
                                         title = stringResource(R.string.keep_listening),
                                         modifier = Modifier.animateItem()
                                     )
                                 }
 
-                                item(key = "keep_listening_list") {
+                                item(key = "keep_listening_list", contentType = "local_grid") {
                                     val rows = if (keepListening.size > 6) 2 else 1
                                     LazyHorizontalGrid(
                                         state = rememberLazyGridState(),
@@ -1417,7 +1436,11 @@ fun HomeScreen(
                                             }) * rows)
                                             .animateItem()
                                     ) {
-                                        items(keepListening) {
+                                        items(
+                                            items = keepListening,
+                                            key = { it.id },
+                                            contentType = { "local_item" },
+                                        ) {
                                             localGridItem(it)
                                         }
                                     }
@@ -1426,7 +1449,7 @@ fun HomeScreen(
                         }
                         HomeSection.AccountPlaylists -> {
                             accountPlaylists?.takeIf { it.isNotEmpty() }?.let { accountPlaylists ->
-                                item(key = "account_playlists_title") {
+                                item(key = "account_playlists_title", contentType = "section_title") {
                                     NavigationTitle(
                                         label = stringResource(R.string.your_youtube_playlists),
                                         title = accountName,
@@ -1462,7 +1485,7 @@ fun HomeScreen(
                                     )
                                 }
 
-                                item(key = "account_playlists_list") {
+                                item(key = "account_playlists_list", contentType = "horizontal_cards") {
                                     LazyRow(
                                         contentPadding = WindowInsets.systemBars
                                             .only(WindowInsetsSides.Horizontal)
@@ -1472,6 +1495,7 @@ fun HomeScreen(
                                         items(
                                             items = accountPlaylists.distinctBy { it.id },
                                             key = { it.id },
+                                            contentType = { homeItemContentType(it) },
                                         ) { item ->
                                             ytGridItem(item)
                                         }
@@ -1481,7 +1505,7 @@ fun HomeScreen(
                         }
                         HomeSection.ForgottenFavorites -> {
                             forgottenFavorites?.takeIf { it.isNotEmpty() }?.let { forgottenFavorites ->
-                                item(key = "forgotten_favorites_title") {
+                                item(key = "forgotten_favorites_title", contentType = "section_title") {
                                     val forgottenFavoritesTitle = stringResource(R.string.forgotten_favorites)
                                     NavigationTitle(
                                         title = forgottenFavoritesTitle,
@@ -1497,7 +1521,7 @@ fun HomeScreen(
                                     )
                                 }
 
-                                item(key = "forgotten_favorites_list") {
+                                item(key = "forgotten_favorites_list", contentType = "song_grid") {
                                     // take min in case list size is less than 4
                                     val rows = min(4, forgottenFavorites.size)
                                     LazyHorizontalGrid(
@@ -1515,7 +1539,8 @@ fun HomeScreen(
                                     ) {
                                         itemsIndexed(
                                             items = forgottenFavorites.distinctBy { it.id },
-                                            key = { _, it -> it.id }
+                                            key = { _, it -> it.id },
+                                            contentType = { _, _ -> "song" },
                                         ) { index, originalSong ->
                                             val song by database.song(originalSong.id)
                                                 .collectAsState(initial = originalSong)
@@ -1580,7 +1605,7 @@ fun HomeScreen(
                         is HomeSection.SimilarRecommendation -> {
                             val recommendation = similarRecommendations?.getOrNull(section.index)
                             recommendation?.let {
-                                item(key = "similar_to_title_${section.index}") {
+                                item(key = "similar_to_title_${section.index}", contentType = "section_title") {
                                     NavigationTitle(
                                         label = stringResource(R.string.similar_to),
                                         title = recommendation.title.title,
@@ -1611,14 +1636,18 @@ fun HomeScreen(
                                     )
                                 }
 
-                                item(key = "similar_to_list_${section.index}") {
+                                item(key = "similar_to_list_${section.index}", contentType = "horizontal_cards") {
                                     LazyRow(
                                         contentPadding = WindowInsets.systemBars
                                             .only(WindowInsetsSides.Horizontal)
                                             .asPaddingValues(),
                                         modifier = Modifier.animateItem()
                                     ) {
-                                        items(recommendation.items) { item ->
+                                        items(
+                                            items = recommendation.items,
+                                            key = { homeItemKey(it) },
+                                            contentType = { homeItemContentType(it) },
+                                        ) { item ->
                                             ytGridItem(item)
                                         }
                                     }
@@ -1637,7 +1666,7 @@ fun HomeScreen(
                                         sectionData.items.all { it is SongItem } &&
                                         !sectionData.title.equals("Listen together", ignoreCase = true)
 
-                                item(key = "home_section_title_${section.index}") {
+                                item(key = "home_section_title_${section.index}", contentType = "section_title") {
                                     NavigationTitle(
                                         title = sectionData.title,
                                         label = sectionData.label,
@@ -1684,7 +1713,7 @@ fun HomeScreen(
 
                                 if (isSongsOnlySection) {
                                     // Render songs as a horizontal scrollable list (like Quick picks in YouTube Music)
-                                    item(key = "home_section_list_${section.index}") {
+                                    item(key = "home_section_list_${section.index}", contentType = "song_grid") {
                                         LazyHorizontalGrid(
                                             state = rememberLazyGridState(),
                                             rows = GridCells.Fixed(4),
@@ -1698,7 +1727,8 @@ fun HomeScreen(
                                         ) {
                                             itemsIndexed(
                                                 items = sectionSongs.distinctBy { it.id },
-                                                key = { _, it -> it.id }
+                                                key = { _, it -> it.id },
+                                                contentType = { _, _ -> "song" },
                                             ) { index, song ->
                                                 YouTubeListItem(
                                                     item = song,
@@ -1753,14 +1783,18 @@ fun HomeScreen(
                                     }
                                 } else if (sectionData.title.equals("Listen together", ignoreCase = true)) {
                                     // Render single row of wide video-style thumbnail items (16:9)
-                                    item(key = "home_section_list_${section.index}") {
+                                    item(key = "home_section_list_${section.index}", contentType = "horizontal_cards") {
                                         LazyRow(
                                             contentPadding = WindowInsets.systemBars
                                                 .only(WindowInsetsSides.Horizontal)
                                                 .asPaddingValues(),
                                             modifier = Modifier.animateItem()
                                         ) {
-                                            items(sectionData.items) { item ->
+                                            items(
+                                                items = sectionData.items,
+                                                key = { homeItemKey(it) },
+                                                contentType = { homeItemContentType(it) },
+                                            ) { item ->
                                                 if (item is SongItem) {
                                                     YouTubeGridItem(
                                                         item = item,
@@ -1804,14 +1838,18 @@ fun HomeScreen(
                                     }
                                 } else {
                                     // Render mixed content as horizontal square grid items (albums, playlists, artists, etc.)
-                                    item(key = "home_section_list_${section.index}") {
+                                    item(key = "home_section_list_${section.index}", contentType = "horizontal_cards") {
                                         LazyRow(
                                             contentPadding = WindowInsets.systemBars
                                                 .only(WindowInsetsSides.Horizontal)
                                                 .asPaddingValues(),
                                             modifier = Modifier.animateItem()
                                         ) {
-                                            items(sectionData.items) { item ->
+                                            items(
+                                                items = sectionData.items,
+                                                key = { homeItemKey(it) },
+                                                contentType = { homeItemContentType(it) },
+                                            ) { item ->
                                                 ytGridItem(item)
                                             }
                                         }
@@ -1821,7 +1859,7 @@ fun HomeScreen(
                         }
                         HomeSection.MoodAndGenres -> {
                             explorePage?.moodAndGenres?.let { moodAndGenres ->
-                                item(key = "mood_and_genres_title") {
+                                item(key = "mood_and_genres_title", contentType = "section_title") {
                                     NavigationTitle(
                                         title = stringResource(R.string.mood_and_genres),
                                         onClick = {
@@ -1830,7 +1868,7 @@ fun HomeScreen(
                                         modifier = Modifier.animateItem()
                                     )
                                 }
-                                item(key = "mood_and_genres_list") {
+                                item(key = "mood_and_genres_list", contentType = "mood_genres") {
                                     LazyHorizontalGrid(
                                         rows = GridCells.Fixed(4),
                                         contentPadding = PaddingValues(6.dp),
@@ -1838,7 +1876,11 @@ fun HomeScreen(
                                             .height((MoodAndGenresButtonHeight + 12.dp) * 4 + 12.dp)
                                             .animateItem()
                                     ) {
-                                        items(moodAndGenres) {
+                                        items(
+                                            items = moodAndGenres,
+                                            key = { it.endpoint.browseId },
+                                            contentType = { "mood_genre" },
+                                        ) {
                                             MoodAndGenresButton(
                                                 title = it.title,
                                                 onClick = {
@@ -1857,7 +1899,7 @@ fun HomeScreen(
                     }
                 }
 
-                item(key = "bottom_spacer") {
+                item(key = "bottom_spacer", contentType = "spacer") {
                     Spacer(modifier = Modifier.height(30.dp))
                 }
             }
@@ -1911,6 +1953,7 @@ fun HomeScreen(
                 tint = MaterialTheme.colorScheme.surface,
                 modifier = Modifier.align(Alignment.TopCenter),
                 reverseGradient = true,
+                height = AppBarHeight + 48.dp,
             )
         }
 

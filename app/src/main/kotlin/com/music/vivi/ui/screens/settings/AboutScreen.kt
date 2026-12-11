@@ -8,14 +8,13 @@ package com.music.vivi.ui.screens.settings
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
@@ -28,19 +27,16 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.ListItem
-import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.material3.toShape
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.rememberInfiniteTransition
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.getValue
@@ -48,9 +44,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.animateIntAsState
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
@@ -62,13 +64,18 @@ import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import com.music.vivi.BuildConfig
 import com.music.vivi.LocalPlayerAwareWindowInsets
+import com.music.vivi.LocalNavHazeState
 import com.music.vivi.R
+import com.music.vivi.constants.AppBarHeight
 import com.music.vivi.constants.SetupWizardCompletedKey
 import com.music.vivi.utils.rememberPreference
 import com.music.vivi.ui.component.IconButton
 import com.music.vivi.ui.component.ExpressiveSettingGroup
 import com.music.vivi.ui.component.Material3SettingsItem
 import com.music.vivi.ui.component.DialogBasic
+import com.music.vivi.ui.component.ProgressiveBlurScrim
+import com.music.vivi.ui.component.thinSmokedGlass
+import com.music.vivi.ui.theme.InterFontFamily
 import com.music.vivi.ui.utils.backToMain
 import com.music.vivi.ui.utils.safeOpenUri
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -96,8 +103,23 @@ fun AboutScreen(
     var showSupportDialog by remember { mutableStateOf(false) }
     val unknownString = stringResource(R.string.unknown)
 
-    val cloverShape = MaterialShapes.Clover4Leaf.toShape()
     val cookieShape = MaterialShapes.Cookie7Sided.toShape()
+    val hazeState = LocalNavHazeState.current
+    val ambientTransition = rememberInfiniteTransition(label = "aboutAmbientGlow")
+    val ambientAlpha by ambientTransition.animateFloat(
+        initialValue = 0.14f,
+        targetValue = 0.2f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 4200, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse,
+        ),
+        label = "aboutAmbientAlpha",
+    )
+    val ambientBrush = remember(MaterialTheme.colorScheme.primary) {
+        Brush.radialGradient(
+            colors = listOf(MaterialTheme.colorScheme.primary, Color.Transparent)
+        )
+    }
     
     val installedDate = remember {
         try {
@@ -109,12 +131,13 @@ fun AboutScreen(
         }
     }
 
-    Column(
-        Modifier
-            .windowInsetsPadding(LocalPlayerAwareWindowInsets.current)
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 16.dp),
-    ) {
+    Box(Modifier.fillMaxSize()) {
+        Column(
+            Modifier
+                .windowInsetsPadding(LocalPlayerAwareWindowInsets.current)
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp),
+        ) {
         // Header
         Spacer(modifier = Modifier.height(16.dp))
         Text(
@@ -124,59 +147,81 @@ fun AboutScreen(
             modifier = Modifier.padding(start = 8.dp)
         )
         Spacer(modifier = Modifier.height(16.dp))
-        Surface(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(18.dp),
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(260.dp)
         ) {
-            ListItem(
-                leadingContent = {
-                    Image(
-                        painter = painterResource(R.drawable.icon),
-                        contentDescription = null,
-                        modifier = Modifier
-                            .size(40.dp)
-                            .clip(CircleShape)
+            Box(
+                modifier = Modifier
+                    .matchParentSize()
+                    .graphicsLayer { alpha = ambientAlpha }
+                    .background(ambientBrush)
+            )
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .thinSmokedGlass(
+                        hazeState = hazeState,
+                        tint = MaterialTheme.colorScheme.surfaceContainer,
+                        outline = MaterialTheme.colorScheme.outlineVariant,
+                        shape = RoundedCornerShape(28.dp),
                     )
-                },
-                colors = ListItemDefaults.colors(
-                    containerColor = MaterialTheme.colorScheme.primaryContainer
-                ),
-                headlineContent = {
-                    Text(
-                        text = stringResource(R.string.vivi_music_title),
-                        color = MaterialTheme.colorScheme.onPrimaryContainer,
-                        style = MaterialTheme.typography.bodyLarge
-                    )
-                },
-                supportingContent = {
+                    .padding(20.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center,
+            ) {
+                Image(
+                    painter = painterResource(R.drawable.icon),
+                    contentDescription = null,
+                    modifier = Modifier
+                        .size(76.dp)
+                        .border(0.75.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.7f), CircleShape)
+                        .padding(2.dp)
+                        .clip(CircleShape),
+                )
+                Spacer(modifier = Modifier.height(14.dp))
+                Text(
+                    text = stringResource(R.string.vivi_music_title),
+                    style = MaterialTheme.typography.headlineMedium.copy(
+                        fontFamily = InterFontFamily,
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = (-0.5).sp,
+                    ),
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                    text = stringResource(R.string.about_tagline),
+                    style = MaterialTheme.typography.bodyMedium.copy(fontFamily = InterFontFamily),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Spacer(modifier = Modifier.height(12.dp))
+                Box(
+                    modifier = Modifier
+                        .thinSmokedGlass(
+                            hazeState = hazeState,
+                            tint = MaterialTheme.colorScheme.surfaceContainer,
+                            outline = MaterialTheme.colorScheme.outlineVariant,
+                            shape = CircleShape,
+                        )
+                        .padding(horizontal = 14.dp, vertical = 7.dp),
+                ) {
                     Text(
                         text = "v${BuildConfig.VERSION_NAME} • ${stringResource(if (BuildConfig.IS_NIGHTLY) R.string.build_nightly else R.string.build_stable)}",
-                        color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.7f),
-                        style = MaterialTheme.typography.bodyMedium,
-                        fontWeight = FontWeight.Bold
+                        style = MaterialTheme.typography.labelMedium.copy(fontFamily = InterFontFamily),
+                        color = MaterialTheme.colorScheme.onSurface,
+                        fontWeight = FontWeight.SemiBold,
                     )
-                },
-                trailingContent = {
-                    androidx.compose.material3.IconButton(
-                        onClick = { uriHandler.safeOpenUri(context, "https://github.com/vivizzz007/vivi-music") },
-                        colors = IconButtonDefaults.iconButtonColors(
-                            containerColor = MaterialTheme.colorScheme.primaryContainer
-                        )
-                    ) {
-                        Icon(
-                            painter = painterResource(R.drawable.github),
-                            contentDescription = "GitHub",
-                            tint = MaterialTheme.colorScheme.onPrimaryContainer
-                        )
-                    }
                 }
-            )
+            }
         }
         
         Spacer(modifier = Modifier.height(10.dp))
 
         // Developer Section
-        ExpressiveSettingGroup(
+        AboutGlassGroup(
+            hazeState = hazeState,
             items = listOf(
                 Material3SettingsItem(
                     title = {
@@ -225,8 +270,10 @@ fun AboutScreen(
                             painter = painterResource(R.drawable.dev),
                             contentDescription = null,
                             modifier = Modifier
-                                .size(24.dp)
-                                .clip(cookieShape),
+                                .size(40.dp)
+                                .border(0.75.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape)
+                                .padding(1.dp)
+                                .clip(CircleShape),
                             contentScale = ContentScale.Crop
                         )
                     },
@@ -281,29 +328,44 @@ fun AboutScreen(
                 )
             )
         )
-//        Spacer(modifier = Modifier.height(10.dp))
-//
-//        // Collaborator Section
-//        Material3SettingsGroup(
-//            title = stringResource(R.string.collaborator_section),
-//            items = listOf(
-//                Material3SettingsItem(
-//                    icon = painterResource(R.drawable.collab),
-//                    title = { Text(stringResource(R.string.collaborator_tboyke)) },
-//                    description = { Text(stringResource(R.string.collaborator_role)) },
-//                    tintIcon = false,
-//                    iconShape = cloverShape,
-//                    onClick = { uriHandler.safeOpenUri(context, "https://github.com/T-Boyke") }
-//                )
-//            )
-//        )
+        Spacer(modifier = Modifier.height(10.dp))
+        AboutGlassGroup(
+            hazeState = hazeState,
+            title = stringResource(R.string.collaborator_section),
+            items = listOf(
+                Material3SettingsItem(
+                    leadingContent = {
+                        Image(
+                            painter = painterResource(R.drawable.collab),
+                            contentDescription = null,
+                            modifier = Modifier
+                                .size(40.dp)
+                                .border(0.75.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape)
+                                .padding(1.dp)
+                                .clip(CircleShape),
+                            contentScale = ContentScale.Crop,
+                        )
+                    },
+                    title = { Text(stringResource(R.string.collaborator_tboyke)) },
+                    description = { Text(stringResource(R.string.collaborator_role)) },
+                    onClick = { uriHandler.safeOpenUri(context, "https://github.com/T-Boyke") },
+                )
+            )
+        )
 
 
         Spacer(modifier = Modifier.height(10.dp))
 
         // App Information Section
-        ExpressiveSettingGroup(
+        AboutGlassGroup(
+            hazeState = hazeState,
             items = listOf(
+                Material3SettingsItem(
+                    icon = painterResource(R.drawable.info),
+                    title = { Text(stringResource(R.string.updater)) },
+                    searchKey = R.string.updater,
+                    onClick = { navController.navigate("update") },
+                ),
                 Material3SettingsItem(
                     icon = painterResource(R.drawable.deployed_app_update),
                     title = { Text(stringResource(R.string.installed_date_title)) },
@@ -335,6 +397,15 @@ fun AboutScreen(
             )
         )
         Spacer(modifier = Modifier.height(10.dp))
+        }
+
+        ProgressiveBlurScrim(
+            hazeState = hazeState,
+            tint = Color.Black,
+            modifier = Modifier.align(Alignment.TopCenter),
+            reverseGradient = true,
+            height = AppBarHeight + 48.dp,
+        )
     }
 
     if (showSupportDialog) {
@@ -360,6 +431,32 @@ fun AboutScreen(
             }
         }
     )
+}
+
+@Composable
+private fun AboutGlassGroup(
+    hazeState: dev.chrisbanes.haze.HazeState?,
+    items: List<com.music.vivi.ui.component.Material3SettingsItem>,
+    title: String? = null,
+) {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .thinSmokedGlass(
+                hazeState = hazeState,
+                tint = MaterialTheme.colorScheme.surfaceContainer,
+                outline = MaterialTheme.colorScheme.outlineVariant,
+                shape = RoundedCornerShape(24.dp),
+            )
+            .padding(6.dp),
+    ) {
+        ExpressiveSettingGroup(
+            title = title,
+            items = items,
+            itemSurfaceColor = Color.Transparent,
+            bounceOnPress = true,
+        )
+    }
 }
 
 

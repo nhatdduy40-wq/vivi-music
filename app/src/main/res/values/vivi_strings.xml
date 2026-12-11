@@ -68,6 +68,7 @@
     <string name="save_album">Save</string>
     <!-- Artist about section -->
     <string name="about_artist">About</string>
+    <string name="about_tagline">A personal music experience</string>
     <string name="about_album">About</string>
     <string name="about_playlist">About</string>
     <string name="show_more">More</string>
