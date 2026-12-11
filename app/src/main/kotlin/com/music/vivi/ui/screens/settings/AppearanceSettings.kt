@@ -146,7 +146,7 @@ fun AppearanceSettings(
 
     val (selectedFontValue) = rememberPreference(
         SelectedFontKey,
-        defaultValue = AppFont.POPPINS.value
+        defaultValue = AppFont.INTER.value
     )
     val (enableDynamicIcon, onEnableDynamicIconChange) = rememberPreference(
         EnableDynamicIconKey,
@@ -959,6 +959,7 @@ fun AppearanceSettings(
                         searchKey = R.string.app_font,
                         description = {
                             val fontLabel = when (AppFont.fromValue(selectedFontValue)) {
+                                AppFont.INTER -> stringResource(R.string.font_inter)
                                 AppFont.POPPINS -> stringResource(R.string.font_poppins)
                                 AppFont.SYSTEM -> stringResource(R.string.font_system)
                                 AppFont.OUTFIT -> stringResource(R.string.font_outfit)

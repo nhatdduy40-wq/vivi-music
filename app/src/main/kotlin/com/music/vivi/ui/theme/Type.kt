@@ -14,7 +14,15 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
+import com.music.vivi.R
 
+
+val InterFontFamily = FontFamily(
+    Font(R.font.inter_regular, FontWeight.Normal),
+    Font(R.font.inter_medium, FontWeight.Medium),
+    Font(R.font.inter_semibold, FontWeight.SemiBold),
+    Font(R.font.inter_bold, FontWeight.Bold),
+)
 
 @OptIn(ExperimentalTextApi::class)
 private fun variableResourceFontFamily(
@@ -81,28 +89,28 @@ fun getTypography(brandFont: FontFamily, plainFont: FontFamily = FontFamily.Defa
         fontWeight = FontWeight.Normal,
         fontSize = 32.sp,
         lineHeight = 40.sp,
-        letterSpacing = 0.sp
+        letterSpacing = (-0.4).sp
     )
     val headlineMedium = TextStyle(
         fontFamily = brandFont,
         fontWeight = FontWeight.Normal,
         fontSize = 28.sp,
         lineHeight = 36.sp,
-        letterSpacing = 0.sp
+        letterSpacing = (-0.4).sp
     )
     val headlineSmall = TextStyle(
         fontFamily = brandFont,
         fontWeight = FontWeight.Normal,
         fontSize = 24.sp,
         lineHeight = 32.sp,
-        letterSpacing = 0.sp
+        letterSpacing = (-0.3).sp
     )
     val titleLarge = TextStyle(
         fontFamily = brandFont,
         fontWeight = FontWeight.Normal, // M3 uses Normal, M2 used Medium
         fontSize = 22.sp,
         lineHeight = 28.sp,
-        letterSpacing = 0.sp
+        letterSpacing = (-0.3).sp
     )
     val titleMedium = TextStyle(
         fontFamily = brandFont,
@@ -195,4 +203,4 @@ fun getTypography(brandFont: FontFamily, plainFont: FontFamily = FontFamily.Defa
     )
 }
 
-val AppTypography = getTypography(FontFamily.Default)
+val AppTypography = getTypography(InterFontFamily, InterFontFamily)
