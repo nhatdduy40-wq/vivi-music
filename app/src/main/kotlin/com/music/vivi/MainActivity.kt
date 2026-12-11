@@ -6,6 +6,11 @@
 package com.music.vivi
 
 import android.Manifest
+import android.animation.AnimatorSet
+import android.animation.Animator
+import android.animation.AnimatorListenerAdapter
+import android.animation.ObjectAnimator
+import android.view.animation.DecelerateInterpolator
 import android.annotation.SuppressLint
 import android.app.PendingIntent
 import android.content.ComponentName
@@ -370,6 +375,28 @@ class MainActivity : ComponentActivity() {
         }
         splashScreen.setKeepOnScreenCondition {
             playerConnection == null && !isStartupTimeoutReached
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            splashScreen.setOnExitAnimationListener { splashScreenView ->
+                val iconView = splashScreenView.iconView
+                val scaleX = ObjectAnimator.ofFloat(iconView, View.SCALE_X, 1f, 1.12f)
+                val scaleY = ObjectAnimator.ofFloat(iconView, View.SCALE_Y, 1f, 1.12f)
+                val alpha = ObjectAnimator.ofFloat(iconView, View.ALPHA, 1f, 0f)
+
+                val exitAnimation = AnimatorSet().apply {
+                    playTogether(scaleX, scaleY, alpha)
+                    duration = 420L
+                    interpolator = DecelerateInterpolator()
+                }
+                exitAnimation.addListener(
+                    object : AnimatorListenerAdapter() {
+                        override fun onAnimationEnd(animation: Animator) {
+                            splashScreenView.remove()
+                        }
+                    },
+                )
+                exitAnimation.start()
+            }
         }
         super.onCreate(savedInstanceState)
         window.decorView.layoutDirection = View.LAYOUT_DIRECTION_LTR
