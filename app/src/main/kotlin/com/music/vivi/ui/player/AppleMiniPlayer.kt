@@ -47,13 +47,10 @@ import androidx.media3.common.Player
 import androidx.compose.ui.graphics.graphicsLayer
 import coil3.compose.AsyncImage
 import com.music.vivi.ui.utils.isLetterboxedYtThumbnail
+import com.music.vivi.ui.component.thinSmokedGlass
 import com.music.vivi.LocalListenTogetherManager
 import com.music.vivi.LocalNavHazeState
 import com.music.vivi.LocalPlayerConnection
-import dev.chrisbanes.haze.HazeInput
-import dev.chrisbanes.haze.blur.HazeBlurStyle
-import dev.chrisbanes.haze.blur.HazeColorEffect
-import dev.chrisbanes.haze.blur.hazeBlur
 import com.music.vivi.R
 import com.music.vivi.constants.*
 import com.music.vivi.listentogether.ListenTogetherManager
@@ -85,9 +82,8 @@ fun AppleMiniPlayer(
     }
     
     val miniPlayerBackground by rememberEnumPreference(MiniPlayerBackgroundStyleKey, defaultValue = PlayerBackgroundStyle.DEFAULT)
-    val frostedMiniPlayer by rememberPreference(FrostedMiniPlayerKey, defaultValue = false)
     val hazeState = LocalNavHazeState.current
-    val isFrosted = frostedMiniPlayer && hazeState != null
+    val isFrosted = hazeState != null
     
     // Player states
     val playbackState by playerConnection.playbackState.collectAsState()
@@ -234,19 +230,11 @@ fun AppleMiniPlayer(
                 .height(56.dp)
                 .offset { IntOffset(offsetXAnimatable.value.roundToInt(), 0) }
                 .clip(CircleShape) // Apple Music pill curve matching floating navigation
-                .then(
-                    if (isFrosted) {
-                        val blurStyle = remember(backgroundColor) {
-                            HazeBlurStyle {
-                                blurRadius(18.dp)
-                                backgroundColor(backgroundColor)
-                                colorEffects(listOf(HazeColorEffect.tint(backgroundColor.copy(alpha = 0.65f))))
-                            }
-                        }
-                        Modifier.hazeBlur(input = HazeInput.Sources(hazeState!!), style = blurStyle)
-                    } else {
-                        Modifier.background(color = backgroundColor)
-                    }
+                .thinSmokedGlass(
+                    hazeState = hazeState,
+                    tint = backgroundColor,
+                    outline = outlineColor,
+                    shape = CircleShape,
                 )
         ) {
             // Background Layers

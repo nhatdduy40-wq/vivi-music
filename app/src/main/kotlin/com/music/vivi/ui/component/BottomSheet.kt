@@ -149,6 +149,8 @@ class BottomSheetState(
     private val coroutineScope: CoroutineScope,
     private val animatable: Animatable<Dp, AnimationVector1D>,
     private val onAnchorChanged: (Int) -> Unit,
+    private val settleAnimationSpec: SpringSpec<Dp>,
+    private val softAnimationSpec: SpringSpec<Dp>,
     val collapsedBound: Dp,
 ) : DraggableState by draggableState {
     val dismissedBound: Dp
@@ -189,21 +191,13 @@ class BottomSheetState(
         }
     }
 
-    private fun collapse() {
-        collapse(spring(stiffness = Spring.StiffnessMediumLow))
-    }
+    private fun collapse() = collapse(settleAnimationSpec)
 
-    private fun expand() {
-        expand(spring(stiffness = Spring.StiffnessMediumLow))
-    }
+    private fun expand() = expand(settleAnimationSpec)
 
-    fun collapseSoft() {
-        collapse(spring(stiffness = Spring.StiffnessLow))
-    }
+    fun collapseSoft() = collapse(softAnimationSpec)
 
-    fun expandSoft() {
-        expand(spring(stiffness = Spring.StiffnessLow))
-    }
+    fun expandSoft() = expand(softAnimationSpec)
 
     fun dismiss() {
         onAnchorChanged(dismissedAnchor)
@@ -312,12 +306,19 @@ const val expandedAnchor = 2
 const val collapsedAnchor = 1
 const val dismissedAnchor = 0
 
+private val DefaultBottomSheetSettleSpring: SpringSpec<Dp> =
+    spring(stiffness = Spring.StiffnessMediumLow)
+private val DefaultBottomSheetSoftSpring: SpringSpec<Dp> =
+    spring(stiffness = Spring.StiffnessLow)
+
 @Composable
 fun rememberBottomSheetState(
     dismissedBound: Dp,
     expandedBound: Dp,
     collapsedBound: Dp = dismissedBound,
     initialAnchor: Int = dismissedAnchor,
+    settleAnimationSpec: SpringSpec<Dp> = DefaultBottomSheetSettleSpring,
+    softAnimationSpec: SpringSpec<Dp> = DefaultBottomSheetSoftSpring,
 ): BottomSheetState {
     val density = LocalDensity.current
     val coroutineScope = rememberCoroutineScope()
@@ -329,7 +330,14 @@ fun rememberBottomSheetState(
         Animatable(0.dp, Dp.VectorConverter)
     }
 
-    return remember(dismissedBound, expandedBound, collapsedBound, coroutineScope) {
+    return remember(
+        dismissedBound,
+        expandedBound,
+        collapsedBound,
+        coroutineScope,
+        settleAnimationSpec,
+        softAnimationSpec,
+    ) {
         val initialValue = when (previousAnchor) {
             expandedAnchor -> expandedBound
             collapsedAnchor -> collapsedBound
@@ -351,6 +359,8 @@ fun rememberBottomSheetState(
             onAnchorChanged = { previousAnchor = it },
             coroutineScope = coroutineScope,
             animatable = animatable,
+            settleAnimationSpec = settleAnimationSpec,
+            softAnimationSpec = softAnimationSpec,
             collapsedBound = collapsedBound
         )
     }

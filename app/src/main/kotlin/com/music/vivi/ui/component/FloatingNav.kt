@@ -6,9 +6,8 @@
 package com.music.vivi.ui.component
 
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.PressInteraction
@@ -47,16 +46,11 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.music.vivi.R
 import com.music.vivi.ui.screens.Screens
-import dev.chrisbanes.haze.HazeInput
 import dev.chrisbanes.haze.HazeState
-import dev.chrisbanes.haze.blur.HazeBlurStyle
-import dev.chrisbanes.haze.blur.HazeColorEffect
-import dev.chrisbanes.haze.blur.hazeBlur
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 
@@ -75,31 +69,21 @@ fun FloatingNavigationBar(
 ) {
     val containerColor = if (pureBlack) Color.Black else MaterialTheme.colorScheme.surfaceContainer
     val outlineColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
-    val blurStyle = if (hazeState != null) {
-        remember(containerColor) {
-            HazeBlurStyle {
-                blurRadius(18.dp)
-                backgroundColor(containerColor)
-                colorEffects(listOf(HazeColorEffect.tint(containerColor.copy(alpha = 0.65f))))
-            }
-        }
-    } else null
-    val pillBackgroundModifier = if (hazeState != null && blurStyle != null) {
-        Modifier
-            .clip(CircleShape)
-            .hazeBlur(input = HazeInput.Sources(hazeState), style = blurStyle)
-    } else {
-        Modifier.background(containerColor, shape = CircleShape)
-    }
+    val pillBackgroundModifier = Modifier.thinSmokedGlass(
+        hazeState = hazeState,
+        tint = containerColor,
+        outline = outlineColor,
+        shape = CircleShape,
+    )
 
     val tabWidth = if (slimNav) 56.dp else 76.dp
     val tabSpacing = 2.dp
     val selectedIndex = remember(currentRoute, navigationItems) {
         navigationItems.indexOfFirst { isRouteSelected(currentRoute, it.route, navigationItems) }
     }
-    val indicatorOffsetX by animateDpAsState(
-        targetValue = if (selectedIndex >= 0) (tabWidth + tabSpacing) * selectedIndex else 0.dp,
-        animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec(),
+    val animatedSelectedIndex by animateFloatAsState(
+        targetValue = selectedIndex.coerceAtLeast(0).toFloat(),
+        animationSpec = SnappySpring,
         label = "floatingNavIndicatorOffset"
     )
 
@@ -114,13 +98,12 @@ fun FloatingNavigationBar(
             modifier = Modifier
                 .height(64.dp)
                 .then(pillBackgroundModifier)
-                .border(width = 1.dp, color = outlineColor, shape = CircleShape)
                 .padding(horizontal = 6.dp, vertical = 4.dp)
         ) {
             if (selectedIndex >= 0) {
                 Box(
                     modifier = Modifier
-                        .offset { IntOffset(indicatorOffsetX.roundToPx(), 0) }
+                        .offset(x = (tabWidth + tabSpacing) * animatedSelectedIndex)
                         .width(tabWidth)
                         .fillMaxHeight()
                         .clip(CircleShape)
@@ -230,7 +213,8 @@ private fun FloatingNavItem(
                         onClick()
                     }
                 }
-            ),
+            )
+            .pressBounce(interactionSource),
         contentAlignment = Alignment.Center
     ) {
         if (slimNav) {

@@ -8,6 +8,7 @@ package com.music.vivi.ui.player
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
@@ -109,6 +110,7 @@ import com.music.vivi.constants.ThumbnailCornerRadiusKey
 import com.music.vivi.constants.ThumbnailCornerRadius
 import com.music.vivi.listentogether.RoomRole
 import com.music.vivi.ui.component.CastButton
+import com.music.vivi.ui.component.FluidSpring
 import com.music.vivi.utils.rememberEnumPreference
 import com.music.vivi.constants.CanvasLoadOnlyWifiKey
 import com.music.vivi.constants.MaxMotionArtworkCacheSizeKey
@@ -679,6 +681,11 @@ private fun ThumbnailItem(
     val playerThumbnailShadowElevation by rememberPreference(PlayerThumbnailShadowElevationKey, defaultValue = 8f)
     val isPlaying by playerConnection.isPlaying.collectAsState()
     val isCurrentItem = item.mediaId == currentMediaId
+    val artworkScale by animateFloatAsState(
+        targetValue = if (isPlaying && isCurrentItem) 1.012f else 1f,
+        animationSpec = FluidSpring,
+        label = "artworkBreath",
+    )
     
     val infiniteTransition = rememberInfiniteTransition(label = "ThumbnailRotation")
     val rotation by infiniteTransition.animateFloat(
@@ -758,6 +765,8 @@ private fun ThumbnailItem(
                 .size(dimensions.thumbnailSize)
                 .graphicsLayer {
                     rotationZ = rotation
+                    scaleX = artworkScale
+                    scaleY = artworkScale
                 }
                 .then(
                     if (showPlayerThumbnailShadow) {

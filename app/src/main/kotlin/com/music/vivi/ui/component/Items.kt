@@ -146,6 +146,7 @@ import kotlinx.coroutines.withContext
 import kotlin.math.roundToInt
 
 const val ActiveBoxAlpha = 0.6f
+private val GridArtworkShape = RoundedCornerShape(20.dp)
 
 @Composable
 fun currentGridThumbnailHeight(): Dp {
@@ -688,7 +689,7 @@ fun SongGridItem(
             thumbnailUrl = song.song.thumbnailUrl,
             isActive = isActive,
             isPlaying = isPlaying,
-            shape = RoundedCornerShape(ThumbnailCornerRadius),
+            shape = GridArtworkShape,
             modifier = Modifier.size(gridHeight)
         )
         if (!isActive) {
@@ -926,7 +927,7 @@ fun AlbumGridItem(
             thumbnailUrl = album.album.thumbnailUrl,
             isActive = isActive,
             isPlaying = isPlaying,
-            shape = RoundedCornerShape(ThumbnailCornerRadius),
+            shape = GridArtworkShape,
         )
 
         AlbumPlayButton(
@@ -1131,7 +1132,7 @@ fun PlaylistGridItem(
                     )
                 }
             },
-            shape = RoundedCornerShape(ThumbnailCornerRadius)
+            shape = GridArtworkShape
         )
     },
     fillMaxWidth = fillMaxWidth,
@@ -1366,7 +1367,7 @@ fun YouTubeGridItem(
             thumbnailUrl = item.thumbnail,
             isActive = isActive,
             isPlaying = isPlaying,
-            shape = if (item is ArtistItem) CircleShape else RoundedCornerShape(ThumbnailCornerRadius),
+            shape = if (item is ArtistItem) CircleShape else GridArtworkShape,
             thumbnailRatio = thumbnailRatio,
         )
 

@@ -13,6 +13,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -77,6 +78,7 @@ fun <E> ChipsRow(
 
         chips.forEach { (value, label) ->
             val isSelected = currentValue == value
+            val interactionSource = remember(value) { MutableInteractionSource() }
 
             // Animate the corner radius based on selection
             val cornerRadius by animateDpAsState(
@@ -93,8 +95,12 @@ fun <E> ChipsRow(
                 selected = isSelected,
                 colors = FilterChipDefaults.filterChipColors(
                     containerColor = containerColor,
+                    selectedContainerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.22f),
+                    labelColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                    selectedLabelColor = MaterialTheme.colorScheme.primary,
                 ),
                 onClick = { onValueUpdate(value) },
+                interactionSource = interactionSource,
                 leadingIcon = if (isSelected) {
                     {
                         Icon(
@@ -116,6 +122,7 @@ fun <E> ChipsRow(
                             stiffness = Spring.StiffnessMedium
                         )
                     )
+                    .pressBounce(interactionSource)
             )
 
             Spacer(Modifier.width(8.dp))

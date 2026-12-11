@@ -22,6 +22,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
@@ -33,12 +34,14 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.add
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
@@ -142,6 +145,7 @@ import com.music.vivi.extensions.toMediaItem
 import com.music.vivi.LocalDatabase
 import com.music.vivi.LocalPlayerAwareWindowInsets
 import com.music.vivi.LocalPlayerConnection
+import com.music.vivi.LocalNavHazeState
 import com.music.vivi.models.toMediaMetadata
 import com.music.vivi.playback.queues.ListQueue
 import com.music.vivi.playback.queues.LocalAlbumRadio
@@ -155,6 +159,7 @@ import com.music.vivi.ui.component.HideOnScrollFAB
 import com.music.vivi.ui.component.LocalBottomSheetPageState
 import com.music.vivi.ui.component.LocalMenuState
 import com.music.vivi.ui.component.NavigationTitle
+import com.music.vivi.ui.component.ProgressiveBlurScrim
 import com.music.vivi.ui.component.RandomizeGridItem
 import com.music.vivi.ui.component.shimmer.GridItemPlaceHolder
 import com.music.vivi.ui.component.shimmer.ShimmerHost
@@ -163,6 +168,7 @@ import com.music.vivi.ui.component.SongGridItem
 import com.music.vivi.ui.component.SongListItem
 import com.music.vivi.ui.component.SpeedDialGridItem
 import com.music.vivi.ui.component.YouTubeGridItem
+import com.music.vivi.ui.component.pressBounce
 import com.music.vivi.ui.component.YouTubeListItem
 import com.music.vivi.ui.menu.AlbumMenu
 import com.music.vivi.ui.menu.ArtistMenu
@@ -410,6 +416,9 @@ fun HomeScreen(
     var randomizeJob by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
 
     val lazylistState = rememberLazyListState()
+    val scrollInsets = LocalPlayerAwareWindowInsets.current
+        .only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)
+        .add(WindowInsets.statusBars.only(WindowInsetsSides.Top))
     val gridItemSize by rememberEnumPreference(GridItemsSizeKey, GridItemSize.BIG)
     val currentGridHeight = if (gridItemSize == GridItemSize.BIG) GridThumbnailHeight else SmallGridThumbnailHeight
     val backStackEntry by navController.currentBackStackEntryAsState()
@@ -454,11 +463,14 @@ fun HomeScreen(
 
     val localGridItem: @Composable (LocalItem) -> Unit = {
         when (it) {
-            is Song -> SongGridItem(
-                song = it,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .combinedClickable(
+            is Song -> {
+                val interactionSource = remember(it.id) { MutableInteractionSource() }
+                SongGridItem(
+                    song = it,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .combinedClickable(
+                            interactionSource = interactionSource,
                         onClick = {
                             if (it.id == mediaMetadata?.id) {
                                 playerConnection.togglePlayPause()
@@ -480,19 +492,24 @@ fun HomeScreen(
                                 )
                             }
                         },
-                    ),
-                isActive = it.id == mediaMetadata?.id,
-                isPlaying = isPlaying,
-            )
+                        )
+                        .pressBounce(interactionSource),
+                    isActive = it.id == mediaMetadata?.id,
+                    isPlaying = isPlaying,
+                )
+            }
 
-            is Album -> AlbumGridItem(
-                album = it,
-                isActive = it.id == mediaMetadata?.album?.id,
-                isPlaying = isPlaying,
-                coroutineScope = scope,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .combinedClickable(
+            is Album -> {
+                val interactionSource = remember(it.id) { MutableInteractionSource() }
+                AlbumGridItem(
+                    album = it,
+                    isActive = it.id == mediaMetadata?.album?.id,
+                    isPlaying = isPlaying,
+                    coroutineScope = scope,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .combinedClickable(
+                            interactionSource = interactionSource,
                         onClick = {
                             navController.navigate("album/${it.id}")
                         },
@@ -506,14 +523,19 @@ fun HomeScreen(
                                 )
                             }
                         }
-                    )
-            )
+                        )
+                        .pressBounce(interactionSource)
+                )
+            }
 
-            is Artist -> ArtistGridItem(
-                artist = it,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .combinedClickable(
+            is Artist -> {
+                val interactionSource = remember(it.id) { MutableInteractionSource() }
+                ArtistGridItem(
+                    artist = it,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .combinedClickable(
+                            interactionSource = interactionSource,
                         onClick = {
                             navController.navigate("artist/${it.id}")
                         },
@@ -529,14 +551,17 @@ fun HomeScreen(
                                 )
                             }
                         },
-                    ),
-            )
+                        )
+                        .pressBounce(interactionSource),
+                )
+            }
 
             is Playlist -> {}
         }
     }
 
     val ytGridItem: @Composable (YTItem) -> Unit = { item ->
+        val interactionSource = remember(item.id) { MutableInteractionSource() }
         YouTubeGridItem(
             item = item,
             isActive = item.id in listOf(mediaMetadata?.album?.id, mediaMetadata?.id),
@@ -545,6 +570,7 @@ fun HomeScreen(
             thumbnailRatio = 1f,
             modifier = Modifier
                 .combinedClickable(
+                    interactionSource = interactionSource,
                     onClick = {
                         when (item) {
                             is SongItem -> playerConnection.playQueue(
@@ -590,6 +616,7 @@ fun HomeScreen(
                         }
                     }
                 )
+                .pressBounce(interactionSource)
         )
     }
 
@@ -785,7 +812,7 @@ fun HomeScreen(
 
             LazyColumn(
                 state = lazylistState,
-                contentPadding = LocalPlayerAwareWindowInsets.current.asPaddingValues(),
+                contentPadding = scrollInsets.asPaddingValues(),
                 modifier = Modifier.offset {
                     IntOffset(0, (animatedFraction * maxOffsetPx).toInt())
                 }
@@ -798,7 +825,8 @@ fun HomeScreen(
                         currentValue = selectedChip,
                         onValueUpdate = {
                             viewModel.toggleChip(it)
-                        }
+                        },
+                        containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.16f),
                     )
                 }
 
@@ -989,6 +1017,7 @@ fun HomeScreen(
                                                                 if (actualIndex < items.size) {
                                                                     val item = items[actualIndex]
                                                                     val isPinned by database.speedDialDao.isPinned(item.id).collectAsState(initial = false)
+                                                                    val interactionSource = remember(item.id) { MutableInteractionSource() }
 
                                                                 Box(
                                                                     modifier = Modifier
@@ -1004,6 +1033,7 @@ fun HomeScreen(
                                                                         modifier = Modifier
                                                                             .fillMaxSize()
                                                                             .combinedClickable(
+                                                                                interactionSource = interactionSource,
                                                                                 onClick = {
                                                                                     when (item) {
                                                                                         is SongItem -> playerConnection.playQueue(
@@ -1052,6 +1082,7 @@ fun HomeScreen(
                                                                                     }
                                                                                 }
                                                                             )
+                                                                            .pressBounce(interactionSource)
                                                                     )
                                                                 }
                                                             } else {
@@ -1873,6 +1904,13 @@ fun HomeScreen(
                 onRecognitionClick = if (!floatingNav) {
                     { navController.navigate("recognition") }
                 } else null
+            )
+
+            ProgressiveBlurScrim(
+                hazeState = LocalNavHazeState.current,
+                tint = MaterialTheme.colorScheme.surface,
+                modifier = Modifier.align(Alignment.TopCenter),
+                reverseGradient = true,
             )
         }
 

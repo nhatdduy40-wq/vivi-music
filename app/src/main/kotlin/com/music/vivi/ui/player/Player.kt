@@ -284,6 +284,7 @@ import com.music.vivi.ui.component.SquigglySlider
 import com.music.vivi.ui.component.ThinSlider
 import com.music.vivi.ui.component.WavySlider
 import com.music.vivi.ui.component.rememberBottomSheetState
+import com.music.vivi.ui.component.pressBounce
 import com.music.vivi.ui.menu.OldPlayerMenu
 import com.music.vivi.ui.menu.PlayerMenu
 import com.music.vivi.ui.component.VolumeSlider
@@ -2371,6 +2372,7 @@ fun BottomSheetPlayer(
                     modifier = Modifier
                         .height(controlHeight)
                         .weight(playPauseWeight)
+                        .pressBounce(playPauseInteractionSource)
                 ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
@@ -2448,6 +2450,7 @@ fun BottomSheetPlayer(
         }
 
         val oldPlaybackControlsContent: @Composable () -> Unit = {
+            val playPauseInteractionSource = remember { MutableInteractionSource() }
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier =
@@ -2495,8 +2498,9 @@ fun BottomSheetPlayer(
                                 contentAlignment = Alignment.Center,
                                 modifier = Modifier
                                     .size(56.dp)
+                                    .pressBounce(playPauseInteractionSource)
                                     .clickable(
-                                        interactionSource = remember { MutableInteractionSource() },
+                                        interactionSource = playPauseInteractionSource,
                                         indication = null,
                                         onClick = {
                                             if (isListenTogetherGuest) {

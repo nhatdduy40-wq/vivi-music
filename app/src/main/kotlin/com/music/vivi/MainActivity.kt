@@ -179,7 +179,6 @@ import com.music.vivi.constants.SlimNavBarHeight
 import com.music.vivi.constants.SlimNavBarKey
 import com.music.vivi.constants.FloatingNavBarKey
 import com.music.vivi.constants.FrostedBarsKey
-import com.music.vivi.constants.FrostedMiniPlayerKey
 import dev.chrisbanes.haze.HazeInput
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.blur.HazeBlurStyle
@@ -205,7 +204,10 @@ import com.music.vivi.ui.component.BottomSheetMenu
 import com.music.vivi.ui.component.BottomSheetPage
 import com.music.vivi.ui.component.LocalBottomSheetPageState
 import com.music.vivi.ui.component.LocalMenuState
+import com.music.vivi.ui.component.ProgressiveBlurScrim
 import com.music.vivi.ui.component.rememberBottomSheetState
+import com.music.vivi.ui.component.FullPlayerSpring
+import com.music.vivi.ui.component.FullPlayerSoftSpring
 import com.music.vivi.ui.component.shimmer.ShimmerTheme
 import com.music.vivi.ui.menu.YouTubeSongMenu
 import com.music.vivi.ui.player.BottomSheetPlayer
@@ -751,7 +753,6 @@ class MainActivity : ComponentActivity() {
                     }
                 }
                 val (frostedNavBar) = rememberPreference(FrostedBarsKey, defaultValue = true)
-                val (frostedMiniPlayer) = rememberPreference(FrostedMiniPlayerKey, defaultValue = false)
                 val (useNewMiniPlayerDesign) = rememberPreference(UseNewMiniPlayerDesignKey, defaultValue = true)
                 val (useAppleMiniPlayer) = rememberPreference(UseAppleMiniPlayerKey, defaultValue = false)
                 val defaultOpenTab = remember {
@@ -815,7 +816,7 @@ class MainActivity : ComponentActivity() {
                 val isLandscape = configuration.containerDpSize.width > configuration.containerDpSize.height
 
                 val showRail = isLandscape && !inSearchScreen
-                val navHazeState = if ((frostedNavBar && !isLandscape) || frostedMiniPlayer) rememberHazeState() else null
+                val navHazeState = rememberHazeState()
                 val barsHazeState = if (frostedNavBar && !isLandscape) navHazeState else null
 
                 val navPadding = if (shouldShowNavigationBar && !showRail) {
@@ -844,6 +845,8 @@ class MainActivity : ComponentActivity() {
                         (if (useNewMiniPlayerDesign || useAppleMiniPlayer) MiniPlayerBottomSpacing else 0.dp) +
                         MiniPlayerHeight,
                     expandedBound = maxHeight,
+                    settleAnimationSpec = FullPlayerSpring,
+                    softAnimationSpec = FullPlayerSoftSpring,
                 )
 
                 val playerAwareWindowInsets = remember(
@@ -1207,6 +1210,12 @@ class MainActivity : ComponentActivity() {
 
                             if (!showRail && currentRoute != "wrapped" && currentRoute != "update" && currentRoute != "listen_together/chat") {
                                 Box {
+                                    ProgressiveBlurScrim(
+                                        hazeState = navHazeState,
+                                        tint = baseBg,
+                                        modifier = Modifier.align(Alignment.BottomCenter),
+                                    )
+
                                     BottomSheetPlayer(
                                         state = playerBottomSheetState,
                                         navController = navController,
@@ -1247,9 +1256,9 @@ class MainActivity : ComponentActivity() {
                                         pureBlack = pureBlack,
                                         slimNav = slimNav,
                                         onSearchLongClick = onSearchLongClick,
-                                        floatingNav = floatingNav,
+                                        floatingNav = true,
                                         bottomInset = bottomInset,
-                                        hazeState = barsHazeState,
+                                        hazeState = navHazeState,
                                         modifier = Modifier
                                             .align(Alignment.BottomCenter)
                                             .height(bottomInset + navPadding)

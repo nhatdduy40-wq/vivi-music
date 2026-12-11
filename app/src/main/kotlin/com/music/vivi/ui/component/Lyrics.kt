@@ -1677,10 +1677,7 @@ fun Lyrics(
                                 isActive -> 1f
                                 else -> INACTIVE_SCALE
                             },
-                            animationSpec = tween(
-                                durationMillis = if (pressed) 120 else LYRIC_SETTLE_MS,
-                                easing = LYRIC_EASING,
-                            ),
+                            animationSpec = FluidSpring,
                             label = "lyricScale"
                         )
 
@@ -2982,7 +2979,7 @@ private class ScrollRun(val id: Int, val delta: Float, val durationMs: Int) {
 }
 
 private val LINE_FALLOFF_ALPHA_PHONE = floatArrayOf(1f, 0.74f, 0.6f, 0.48f, 0.4f, 0.34f)
-private val LINE_FALLOFF_BLUR = arrayOf(0.dp, 1.dp, 1.dp, 1.7.dp, 2.4.dp)
+private val LINE_FALLOFF_BLUR = arrayOf(0.dp, 0.8.dp, 1.5.dp, 2.4.dp, 3.4.dp)
 
 private val SYNCED_FONT_SIZE = 34.sp
 private val SYNCED_LINE_HEIGHT = 41.sp

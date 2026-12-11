@@ -10,6 +10,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.FlowRow
@@ -17,11 +18,14 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.add
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -111,6 +115,7 @@ import androidx.navigation.NavController
 import androidx.navigation.compose.currentBackStackEntryAsState
 import com.music.vivi.LocalPlayerAwareWindowInsets
 import com.music.vivi.LocalPlayerConnection
+import com.music.vivi.LocalNavHazeState
 import com.music.vivi.R
 import com.music.vivi.constants.CONTENT_TYPE_HEADER
 import com.music.vivi.constants.CONTENT_TYPE_PLAYLIST
@@ -146,6 +151,8 @@ import com.music.vivi.ui.component.PlaylistListItem
 import com.music.vivi.ui.component.LibrarySearchBar
 import com.music.vivi.ui.component.LocalMenuState
 import com.music.vivi.ui.component.PlaylistGridItem
+import com.music.vivi.ui.component.ProgressiveBlurScrim
+import com.music.vivi.ui.component.pressBounce
 import com.music.vivi.ui.component.shimmer.GridItemPlaceHolder
 import com.music.vivi.ui.component.shimmer.ShimmerHost
 import com.music.vivi.utils.PlaylistLinkImporter
@@ -718,6 +725,9 @@ fun LibraryMixScreen(
 
     val lazyListState = rememberLazyListState()
     val lazyGridState = rememberLazyGridState()
+    val scrollInsets = LocalPlayerAwareWindowInsets.current
+        .only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)
+        .add(WindowInsets.statusBars.only(WindowInsetsSides.Top))
     val scrollToTop =
         backStackEntry?.savedStateHandle?.getStateFlow("scrollToTop", false)?.collectAsState()
 
@@ -772,7 +782,7 @@ fun LibraryMixScreen(
                     } else {
                          GridCells.Fixed(1)
                     },
-                    contentPadding = LocalPlayerAwareWindowInsets.current.asPaddingValues(),
+                    contentPadding = scrollInsets.asPaddingValues(),
                 ) {
                     /*item(
                         key = "filter",
@@ -803,6 +813,7 @@ fun LibraryMixScreen(
                                 val entries = LibraryFilterType.entries
                                 entries.forEachIndexed { index, filterType ->
                                     val selected = activeFilter == filterType
+                                    val interactionSource = remember(filterType) { MutableInteractionSource() }
                                     val chipShape = when {
                                         selected -> CircleShape
                                         index == 0 -> RoundedCornerShape(topStart = 24.dp, bottomStart = 24.dp, topEnd = 6.dp, bottomEnd = 6.dp)
@@ -816,10 +827,14 @@ fun LibraryMixScreen(
                                             .height(38.dp)
                                             .clip(chipShape)
                                             .background(
-                                                if (selected) MaterialTheme.colorScheme.primaryContainer
-                                                else MaterialTheme.colorScheme.surfaceContainerHigh
+                                                if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.2f)
+                                                else MaterialTheme.colorScheme.surface.copy(alpha = 0.14f)
                                             )
-                                            .clickable { activeFilter = filterType }
+                                            .clickable(
+                                                interactionSource = interactionSource,
+                                                indication = null,
+                                            ) { activeFilter = filterType }
+                                            .pressBounce(interactionSource)
                                             .padding(horizontal = 8.dp)
                                     ) {
                                         Text(
@@ -831,7 +846,7 @@ fun LibraryMixScreen(
                                             },
                                             style = MaterialTheme.typography.labelLarge,
                                             fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-                                            color = if (selected) MaterialTheme.colorScheme.onPrimaryContainer
+                                            color = if (selected) MaterialTheme.colorScheme.primary
                                             else MaterialTheme.colorScheme.onSurfaceVariant,
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis
@@ -867,7 +882,7 @@ fun LibraryMixScreen(
                                                 bottomEnd = 6.dp
                                             )
                                         )
-                                        .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                                        .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.14f))
                                         .padding(horizontal = 14.dp)
                                 ) {
                                     Icon(
@@ -1571,6 +1586,13 @@ fun LibraryMixScreen(
                         }
                     }
                 }
+
+        ProgressiveBlurScrim(
+            hazeState = LocalNavHazeState.current,
+            tint = MaterialTheme.colorScheme.surface,
+            modifier = Modifier.align(Alignment.TopCenter),
+            reverseGradient = true,
+        )
 
         FloatingActionButtonMenu(
             expanded = fabMenuExpanded,

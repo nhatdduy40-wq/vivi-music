@@ -114,11 +114,6 @@ import com.music.vivi.LocalPlayerConnection
 import com.music.vivi.R
 import com.music.vivi.constants.CropAlbumArtKey
 import com.music.vivi.constants.DarkModeKey
-import com.music.vivi.constants.FrostedMiniPlayerKey
-import dev.chrisbanes.haze.HazeInput
-import dev.chrisbanes.haze.blur.HazeBlurStyle
-import dev.chrisbanes.haze.blur.HazeColorEffect
-import dev.chrisbanes.haze.blur.hazeBlur
 import com.music.vivi.constants.MiniPlayerBackgroundStyleKey
 import com.music.vivi.constants.MiniPlayerHeight
 import com.music.vivi.constants.PlayerBackgroundStyle
@@ -134,6 +129,7 @@ import com.music.vivi.models.MediaMetadata
 import com.music.vivi.playback.CastConnectionHandler
 import com.music.vivi.playback.PlayerConnection
 import com.music.vivi.ui.screens.settings.DarkMode
+import com.music.vivi.ui.component.thinSmokedGlass
 import com.music.vivi.ui.theme.PlayerColorExtractor
 import com.music.vivi.ui.utils.resize
 import com.music.vivi.ui.utils.isLetterboxedYtThumbnail
@@ -226,9 +222,8 @@ private fun NewMiniPlayer(
     }
     
     val miniPlayerBackground by rememberEnumPreference(MiniPlayerBackgroundStyleKey, defaultValue = PlayerBackgroundStyle.DEFAULT)
-    val frostedMiniPlayer by rememberPreference(FrostedMiniPlayerKey, defaultValue = false)
     val hazeState = LocalNavHazeState.current
-    val isFrosted = frostedMiniPlayer && hazeState != null
+    val isFrosted = hazeState != null
     
     // Player states - only collect what's needed at this level
     val playbackState by playerConnection.playbackState.collectAsState()
@@ -375,21 +370,12 @@ private fun NewMiniPlayer(
                 .height(64.dp)
                 .offset { IntOffset(offsetXAnimatable.value.roundToInt(), 0) }
                 .clip(RoundedCornerShape(32.dp))
-                .then(
-                    if (isFrosted) {
-                        val blurStyle = remember(backgroundColor) {
-                            HazeBlurStyle {
-                                blurRadius(18.dp)
-                                backgroundColor(backgroundColor)
-                                colorEffects(listOf(HazeColorEffect.tint(backgroundColor.copy(alpha = 0.65f))))
-                            }
-                        }
-                        Modifier.hazeBlur(input = HazeInput.Sources(hazeState!!), style = blurStyle)
-                    } else {
-                        Modifier.background(color = backgroundColor)
-                    }
+                .thinSmokedGlass(
+                    hazeState = hazeState,
+                    tint = backgroundColor,
+                    outline = outlineColor,
+                    shape = RoundedCornerShape(32.dp),
                 )
-                .border(1.dp, outlineColor.copy(alpha = 0.3f), RoundedCornerShape(32.dp))
         ) {
             // Background Layers
             if (!isFrosted) {
@@ -715,30 +701,21 @@ private fun LegacyMiniPlayer(
     
     val primaryColor = MaterialTheme.colorScheme.primary
     val trackColor = MaterialTheme.colorScheme.surfaceVariant
-    val frostedMiniPlayer by rememberPreference(FrostedMiniPlayerKey, defaultValue = false)
     val hazeState = LocalNavHazeState.current
-    val isFrosted = frostedMiniPlayer && hazeState != null
     val legacyBgColor = if (pureBlack && isSystemInDarkTheme()) Color.Black else MaterialTheme.colorScheme.surfaceContainer
+    val glassOutline = MaterialTheme.colorScheme.outlineVariant
 
     Box(
         modifier = modifier
             .then(if (isTabletLandscape) Modifier.width(500.dp) else Modifier.fillMaxWidth())
             .height(MiniPlayerHeight)
             .windowInsetsPadding(WindowInsets.systemBars.only(WindowInsetsSides.Horizontal))
-            .clip(RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp))
-            .then(
-                if (isFrosted) {
-                    val blurStyle = remember(legacyBgColor) {
-                        HazeBlurStyle {
-                            blurRadius(18.dp)
-                            backgroundColor(legacyBgColor)
-                            colorEffects(listOf(HazeColorEffect.tint(legacyBgColor.copy(alpha = 0.65f))))
-                        }
-                    }
-                    Modifier.hazeBlur(input = HazeInput.Sources(hazeState!!), style = blurStyle)
-                } else {
-                    Modifier.background(legacyBgColor)
-                }
+            .padding(horizontal = 12.dp)
+            .thinSmokedGlass(
+                hazeState = hazeState,
+                tint = legacyBgColor,
+                outline = glassOutline,
+                shape = RoundedCornerShape(32.dp),
             )
             .let { baseModifier ->
                 if (swipeThumbnail) {

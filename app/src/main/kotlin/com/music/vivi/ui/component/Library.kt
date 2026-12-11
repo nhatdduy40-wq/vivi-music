@@ -8,9 +8,11 @@ package com.music.vivi.ui.component
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.navigation.NavController
@@ -70,12 +72,15 @@ fun LibraryArtistGridItem(
     coroutineScope: CoroutineScope,
     artist: Artist,
     modifier: Modifier = Modifier
-) = ArtistGridItem(
-    artist = artist,
-    fillMaxWidth = true,
-    modifier = modifier
-        .fillMaxWidth()
-        .combinedClickable(
+) {
+    val interactionSource = remember(artist.id) { MutableInteractionSource() }
+    ArtistGridItem(
+        artist = artist,
+        fillMaxWidth = true,
+        modifier = modifier
+            .fillMaxWidth()
+            .combinedClickable(
+                interactionSource = interactionSource,
             onClick = {
                 navController.navigate("artist/${artist.id}")
             },
@@ -88,8 +93,10 @@ fun LibraryArtistGridItem(
                     )
                 }
             }
-        )
-)
+            )
+            .pressBounce(interactionSource)
+    )
+}
 
 @Composable
 fun LibraryAlbumListItem(
@@ -140,15 +147,18 @@ fun LibraryAlbumGridItem(
     album: Album,
     isActive: Boolean = false,
     isPlaying: Boolean = false
-) = AlbumGridItem(
-    album = album,
-    isActive = isActive,
-    isPlaying = isPlaying,
-    coroutineScope = coroutineScope,
-    fillMaxWidth = true,
-    modifier = modifier
-        .fillMaxWidth()
-        .combinedClickable(
+) {
+    val interactionSource = remember(album.id) { MutableInteractionSource() }
+    AlbumGridItem(
+        album = album,
+        isActive = isActive,
+        isPlaying = isPlaying,
+        coroutineScope = coroutineScope,
+        fillMaxWidth = true,
+        modifier = modifier
+            .fillMaxWidth()
+            .combinedClickable(
+                interactionSource = interactionSource,
             onClick = {
                 navController.navigate("album/${album.id}")
             },
@@ -161,8 +171,10 @@ fun LibraryAlbumGridItem(
                     )
                 }
             }
-        )
-)
+            )
+            .pressBounce(interactionSource)
+    )
+}
 
 @Composable
 fun LibraryPlaylistListItem(
@@ -240,12 +252,15 @@ fun LibraryPlaylistGridItem(
     coroutineScope: CoroutineScope,
     playlist: Playlist,
     modifier: Modifier = Modifier
-) = PlaylistGridItem(
-    playlist = playlist,
-    fillMaxWidth = true,
-    modifier = modifier
-        .fillMaxWidth()
-        .combinedClickable(
+) {
+    val interactionSource = remember(playlist.id) { MutableInteractionSource() }
+    PlaylistGridItem(
+        playlist = playlist,
+        fillMaxWidth = true,
+        modifier = modifier
+            .fillMaxWidth()
+            .combinedClickable(
+                interactionSource = interactionSource,
             onClick = {
                 if (!playlist.playlist.isEditable && playlist.songCount == 0 && playlist.playlist.remoteSongCount != 0)
                     navController.navigate("online_playlist/${playlist.playlist.browseId}")
@@ -290,5 +305,7 @@ fun LibraryPlaylistGridItem(
                     }
                 }
             }
-        )
-)
+            )
+            .pressBounce(interactionSource)
+    )
+}
