@@ -739,7 +739,7 @@ fun ArtistListItem(
                 .diskCachePolicy(coil3.request.CachePolicy.ENABLED)
                 .networkCachePolicy(coil3.request.CachePolicy.ENABLED)
                 .crossfade(200)
-                .size(targetWidth, 544)
+                .size(544, 544)
                 .build(),
             contentDescription = null,
             modifier = Modifier

@@ -36,11 +36,11 @@ import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.material3.toShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.rememberInfiniteTransition
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.animateIntAsState
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -115,9 +115,10 @@ fun AboutScreen(
         ),
         label = "aboutAmbientAlpha",
     )
-    val ambientBrush = remember(MaterialTheme.colorScheme.primary) {
+    val primaryColor = MaterialTheme.colorScheme.primary
+    val ambientBrush = remember(primaryColor) {
         Brush.radialGradient(
-            colors = listOf(MaterialTheme.colorScheme.primary, Color.Transparent)
+            colors = listOf(primaryColor, Color.Transparent)
         )
     }
     

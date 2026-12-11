@@ -258,6 +258,7 @@ fun DailyDiscoverCard(
                 mutableStateOf(dailyDiscover.recommendation.thumbnail?.resize(1200, 1200))
             }
             
+            val density = LocalDensity.current
             val context = LocalContext.current
             val thumbnailRequest = remember(context, currentThumbnailUrl, maxWidth, maxHeight) {
                 ImageRequest.Builder(context)
@@ -265,7 +266,10 @@ fun DailyDiscoverCard(
                     .memoryCachePolicy(CachePolicy.ENABLED)
                     .diskCachePolicy(CachePolicy.ENABLED)
                     .crossfade(200)
-                    .size(maxWidth.roundToPx().coerceAtLeast(1), maxHeight.roundToPx().coerceAtLeast(1))
+                    .size(
+                        with(density) { maxWidth.roundToPx() }.coerceAtLeast(1),
+                        with(density) { maxHeight.roundToPx() }.coerceAtLeast(1),
+                    )
                     .build()
             }
             AsyncImage(
